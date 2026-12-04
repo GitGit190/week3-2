@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@layer components {
+  .product-filter-field {
+    @apply grid gap-1.5 font-medium;
+    font-size: var(--text-body-sm);
+  }
+
+  .product-form-field {
+    @apply space-y-1.5;
+    font-size: var(--text-body-sm);
+  }
+
+  .product-table-actions {
+    @apply max-lg:pt-4 max-lg:align-top;
+  }
+
+  .product-detail-title {
+    @apply mb-3 font-semibold;
+    font-size: var(--text-h4);
+  }
+}

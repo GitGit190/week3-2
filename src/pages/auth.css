@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@layer components {
+  .auth-form-panel {
+    @apply w-full max-w-xs;
+  }
+
+  .auth-form-title {
+    @apply font-bold;
+    color: var(--color-brand);
+    font-size: var(--text-h1);
+  }
+
+  .auth-form {
+    @apply mt-6 space-y-4;
+  }
+
+  .auth-form-field {
+    @apply block space-y-1.5 font-medium;
+    font-size: var(--text-body-sm);
+  }
+
+  .auth-form-footer {
+    @apply mt-5 text-center;
+  }
+
+  .auth-form-link {
+    @apply font-semibold hover:underline;
+    color: var(--color-brand);
+  }
+}

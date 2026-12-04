@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@layer components {
+  .field {
+    @apply min-h-10 w-full rounded-md border border-divider bg-surface-soft px-3 py-2 text-body-sm placeholder:text-text-muted;
+  }
+
+  .button {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-transparent px-3 py-2 text-body-sm leading-tight font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .button-primary {
+    @apply bg-brand-muted text-accent hover:bg-brand-muted;
+  }
+
+  .button-outline {
+    @apply border-divider bg-accent hover:bg-accent-muted;
+  }
+}

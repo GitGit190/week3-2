@@ -1,0 +1,50 @@
+import UserIcon from '../assets/user.svg?react'
+import type { Post, PostAuthor } from '../type/post'
+import PostTags from './PostTags'
+
+interface Props {
+  post: Post
+  author?: PostAuthor
+  onOpen: () => void
+}
+
+export default function PostCard({ post, author, onOpen }: Props) {
+  return (
+    <article className="post-card">
+      <header className="media-row">
+        {author?.image ? (
+          <img src={author.image} alt="" loading="lazy" className="size-10 shrink-0 rounded-full bg-surface-muted object-cover" />
+        ) : (
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-muted">
+            <UserIcon aria-hidden="true" className="size-4" />
+          </span>
+        )}
+        <div className="min-w-0 wrap-anywhere">
+          <p className="text-body-sm font-semibold">{author ? `${author.firstName} ${author.lastName}` : `User #${post.userId}`}</p>
+          {author && <p className="muted-caption">@{author.username}</p>}
+        </div>
+      </header>
+      <div className="post-card-content">
+        <h2 className="text-h3 leading-tight font-semibold tracking-tight">
+          <button type="button" className="text-left wrap-anywhere hover:underline" onClick={onOpen}>{post.title}</button>
+        </h2>
+        <p className="text-body-sm leading-relaxed whitespace-pre-wrap wrap-anywhere sm:text-body">{post.body}</p>
+        {post.tags.length > 0 && <PostTags tags={post.tags} />}
+      </div>
+      <footer className="post-card-footer">
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-caption tabular-nums">
+          <div className="post-card-stat">
+            <dt className="text-text-muted">likes</dt><dd className="font-semibold">{post.reactions.likes.toLocaleString('en-US')}</dd>
+          </div>
+          <div className="post-card-stat">
+            <dt className="text-text-muted">dislikes</dt><dd className="font-semibold">{post.reactions.dislikes.toLocaleString('en-US')}</dd>
+          </div>
+          <div className="post-card-stat">
+            <dt className="text-text-muted">views</dt><dd className="font-semibold">{post.views.toLocaleString('en-US')}</dd>
+          </div>
+        </dl>
+        <button type="button" className="button button-outline" aria-label={'View comments for ' + post.title} onClick={onOpen}>View comments</button>
+      </footer>
+    </article>
+  )
+}
