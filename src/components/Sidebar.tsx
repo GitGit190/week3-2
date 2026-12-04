@@ -19,7 +19,7 @@ export default function Sidebar({ onSignOut }: SidebarProps) {
   const selected = items.find(({ to }) => matchPath({ path: to, end: false }, pathname))?.to
 
   return (
-    <aside className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-accent py-4 md:fixed md:top-0 md:left-0 md:z-10 md:h-dvh md:w-44 md:flex-col md:flex-nowrap md:items-stretch md:justify-start md:gap-10 md:overflow-y-auto md:py-9">
+    <aside className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-accent max-md:px-1 py-4 md:fixed md:top-0 md:left-0 md:z-10 md:h-dvh md:w-44 md:flex-col md:flex-nowrap md:items-stretch md:justify-start md:gap-10 md:overflow-y-auto md:py-9">
       
       <Link to="/products" aria-label="Products home" className="self-center text-brand">
         <LogoIcon aria-hidden="true" focusable="false" className="size-10 shrink-0 md:size-12" />

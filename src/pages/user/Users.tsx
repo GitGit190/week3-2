@@ -180,7 +180,7 @@ export default function Users() {
                       ? <img src={user.image} alt="" loading="lazy" className="size-11 shrink-0 rounded-full bg-accent-muted object-cover" />
                       : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-muted"><UserIcon aria-hidden="true" className="size-4" /></span>}
                     <span className="min-w-0">
-                      <span className="block font-semibold wrap-anywhere">{user.firstName} {user.lastName}</span>
+                      <span className="block font-semibold wrap-anywhere md:text-h4">{user.firstName} {user.lastName}</span>
                       <span className="block break-all text-caption text-text-muted">{user.email}</span>
                     </span>
                   </button>

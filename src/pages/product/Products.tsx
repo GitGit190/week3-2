@@ -236,7 +236,7 @@ export default function Products() {
                       ? <img className="size-11 shrink-0 rounded-full bg-[#f0f0f0] object-contain" src={product.thumbnail} alt="" loading="lazy" />
                       : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-muted text-brand-muted max-sm:hidden"><ProductIcon aria-hidden="true" focusable="false" className="icon-small" /></span>}
                     <span className="min-w-0 space-y-1 wrap-anywhere">
-                      <span className="block">{product.title}</span>
+                      <span className="block md:text-h4">{product.title}</span>
                       {product.rating != null && (
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="hidden sm:inline-flex"><RatingStars rating={product.rating} /></span>
