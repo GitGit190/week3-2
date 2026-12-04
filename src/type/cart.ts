@@ -22,8 +22,8 @@ export interface Cart {
   totalQuantity: number
 }
 
-export interface CartsResponse {
-  carts: Cart[]
+export interface CartsResponse<T = Cart> {
+  carts: T[]
   total: number
   skip: number
   limit: number

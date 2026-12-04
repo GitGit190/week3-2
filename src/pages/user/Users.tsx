@@ -13,6 +13,7 @@ import Modal from '../../components/Modal'
 import UserCarts from '../../components/UserCarts'
 import UserDetail from '../../components/UserDetail'
 import UserForm from '../../components/UserForm'
+import type { Cart, CartsResponse } from '../../type/cart'
 import type { UserInput, UserListItem } from '../../type/user'
 import { fetchUserPage, formatUserAddress, readUserChanges, saveUserChanges, userPageSize } from '../../userDirectory'
 import type { UserChanges } from '../../userDirectory'
@@ -35,6 +36,20 @@ export default function Users() {
   const [status, setStatus] = useState('')
   const [action, setAction] = useState<UserAction | null>(null)
   const [cartBusy, setCartBusy] = useState(false)
+  const [cartOwnerIds, setCartOwnerIds] = useState<Set<number> | null>()
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api.get<CartsResponse<Pick<Cart, 'userId'>>>('/carts', {
+      params: { limit: 0, select: 'userId' },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      if (!controller.signal.aborted) setCartOwnerIds(new Set(data.carts.map((cart) => cart.userId)))
+    }).catch(() => {
+      if (!controller.signal.aborted) setCartOwnerIds(null)
+    })
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -65,6 +80,10 @@ export default function Users() {
 
   const lastPage = Math.max(1, Math.ceil(total / userPageSize))
   const offset = (page - 1) * userPageSize
+
+  function hasNoCart(userId: number) {
+    return userId < 0 || (cartOwnerIds != null && !cartOwnerIds.has(userId))
+  }
 
   function startLoading() {
     setLoading(true)
@@ -220,11 +239,6 @@ export default function Users() {
                     </button>
                     <button type="button" className="button button-outline table-action-compact" aria-label={`Delete ${user.firstName} ${user.lastName}`} onClick={() => setAction({ kind: 'delete', user })}>
                       <TrashIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">Delete</span>
-                    </button>
-                  </div>
-                  <div className="user-table-cart-action">
-                    <button type="button" className="button table-action-filled table-action-compact" aria-label={`Get carts for ${user.firstName} ${user.lastName}`} onClick={() => setAction({ kind: 'carts', user })}>
-                      <CartIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">Cart</span>
                     </button>
                   </div>
                 </td>
