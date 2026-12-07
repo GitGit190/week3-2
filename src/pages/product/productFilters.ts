@@ -1,4 +1,4 @@
-import type { ProductRecord } from './type/product'
+import type { ProductRecord } from '../../type/product'
 
 export const productSortOptions = {
   id: ['Product ID', (product) => product.id],
@@ -23,7 +23,6 @@ export interface ProductFilterValues {
   modifiedBefore: string
   sortBy: '' | keyof typeof productSortOptions
   order: 'asc' | 'desc'
-  pageSize: number
 }
 
 export const defaultProductFilters: ProductFilterValues = {
@@ -32,7 +31,6 @@ export const defaultProductFilters: ProductFilterValues = {
   modifiedBefore: '',
   sortBy: '',
   order: 'asc',
-  pageSize: 10,
 }
 
 export function filterProducts(products: ProductRecord[], search: string, filters: ProductFilterValues) {

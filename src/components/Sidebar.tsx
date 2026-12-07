@@ -25,7 +25,7 @@ export default function Sidebar({ onSignOut }: SidebarProps) {
         <LogoIcon aria-hidden="true" focusable="false" className="size-10 shrink-0 md:size-12" />
       </Link>
       
-      <nav aria-label="Main navigation" className="flex items-center gap-1 max-md:rounded-md max-md:overflow-hidden max-md:border max-md:border-brand-muted md:flex-col md:items-stretch md:gap-2 ml-4">
+      <nav aria-label="Main navigation" className="flex items-center gap-1 max-md:rounded-md max-md:overflow-hidden md:flex-col md:items-stretch md:gap-2 ml-4">
         {items.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}

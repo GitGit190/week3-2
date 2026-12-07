@@ -15,6 +15,14 @@ export interface UserCompany {
   address: UserAddress
 }
 
+export interface UserBank {
+  cardExpire: string
+  cardNumber: string
+  cardType: string
+  currency: string
+  iban: string
+}
+
 export type UserRole = 'admin' | 'moderator' | 'user'
 
 export interface User {
@@ -39,7 +47,7 @@ export interface User {
   address: UserAddress
   macAddress: string
   university: string
-  bank: { cardExpire: string; cardNumber: string; cardType: string; currency: string; iban: string }
+  bank: UserBank
   company: UserCompany
   ein: string
   ssn: string
@@ -63,5 +71,5 @@ export type UserInput = Pick<User, 'firstName' | 'lastName' | 'age' | 'gender' |
 export type UserListItem = UserInput & Pick<User, 'id'> & Partial<Pick<User, 'image'>>
 
 export type UserProfile = UserListItem & Partial<Pick<User,
-  'maidenName' | 'birthDate' | 'bloodGroup' | 'height' | 'weight' | 'eyeColor' | 'hair' | 'university'
+  'maidenName' | 'birthDate' | 'bloodGroup' | 'height' | 'weight' | 'eyeColor' | 'hair' | 'university' | 'bank'
 >>

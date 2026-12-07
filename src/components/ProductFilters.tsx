@@ -1,5 +1,5 @@
-import { productSortOptions } from '../productFilters'
-import type { ProductFilterValues } from '../productFilters'
+import { productSortOptions } from '../pages/product/productFilters'
+import type { ProductFilterValues } from '../pages/product/productFilters'
 
 interface Props {
   categories: string[]
@@ -7,8 +7,6 @@ interface Props {
   onChange: (filters: ProductFilterValues) => void
   onReset: () => void
 }
-
-const pageSizes = [10, 20, 30, 50, 100, 0]
 
 export default function ProductFilters({ categories, filters, onChange, onReset }: Props) {
   return (
@@ -40,12 +38,6 @@ export default function ProductFilters({ categories, filters, onChange, onReset 
         <select id="products-filter-sort-order" className="field disabled:opacity-50" disabled={!filters.sortBy} value={filters.order} onChange={(event) => onChange({ ...filters, order: event.target.value as ProductFilterValues['order'] })}>
           <option value="asc">Ascending</option>
           <option value="desc">Descending</option>
-        </select>
-      </div>
-      <div className="product-filter-field">
-        <label htmlFor="products-filter-page-size">Rows per page</label>
-        <select id="products-filter-page-size" className="field" value={filters.pageSize} onChange={(event) => onChange({ ...filters, pageSize: Number(event.target.value) })}>
-          {pageSizes.map((size) => <option key={size} value={size}>{size || 'All'}</option>)}
         </select>
       </div>
       <div className="sm:col-span-2 lg:col-span-3">

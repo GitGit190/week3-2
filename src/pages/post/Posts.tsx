@@ -1,12 +1,13 @@
 import './post.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import SearchIcon from '../../assets/search.svg?react'
 import api, { apiError } from '../../axios/axios'
 import Modal from '../../components/Modal'
 import PostCard from '../../components/PostCard'
 import PostDetail from '../../components/PostDetail'
-import type { Post, PostAuthor, PostsResponse } from '../../type/post'
-import type { UsersResponse } from '../../type/user'
+import type { Post, PostsResponse } from '../../type/post'
+import { fetchPostAuthor, selectUserEntities } from '../user/usersSlice'
 import PostFeedSkeleton from './PostFeedSkeleton'
 
 const pageSize = 10
@@ -14,7 +15,8 @@ const pageSize = 10
 export default function Posts() {
   const loadMoreTarget = useRef<HTMLDivElement>(null)
   const [posts, setPosts] = useState<Post[]>([])
-  const [authors, setAuthors] = useState<Record<number, PostAuthor>>({})
+  const dispatch = useAppDispatch()
+  const authors = useAppSelector(selectUserEntities)
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
   const [nextOffset, setNextOffset] = useState(0)
@@ -28,17 +30,10 @@ export default function Posts() {
   const hasMore = nextOffset < total
 
   useEffect(() => {
-    const controller = new AbortController()
-    api.get<UsersResponse<PostAuthor>>('/users', {
-      params: { limit: 0, select: 'id,firstName,lastName,username,image' },
-      signal: controller.signal,
-    }).then(({ data }) => {
-      if (!controller.signal.aborted) setAuthors(Object.fromEntries(data.users.map((author) => [author.id, author])))
-    }).catch(() => {
-      // Posts can still identify the author by user ID when the profile request fails.
-    })
-    return () => controller.abort()
-  }, [])
+    for (const id of new Set(posts.map(post => post.userId))) {
+      void dispatch(fetchPostAuthor(id))
+    }
+  }, [dispatch, posts])
 
   useEffect(() => {
     const controller = new AbortController()

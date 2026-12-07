@@ -1,22 +1,24 @@
 import './user.css'
-import { useEffect, useRef, useState } from 'react'
-import CartIcon from '../../assets/cart.svg?react'
+import { useCallback, useRef, useState } from 'react'
 import EditIcon from '../../assets/edit.svg?react'
 import PlusIcon from '../../assets/plus.svg?react'
 import SearchIcon from '../../assets/search.svg?react'
 import TrashIcon from '../../assets/trash.svg?react'
 import UserIcon from '../../assets/user.svg?react'
-import api, { apiError } from '../../axios/axios'
+import api from '../../axios/axios'
+import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import DeleteConfirmation from '../../components/DeleteConfirmation'
-import TablePagination from '../../components/TablePagination'
+import TableScrollFooter from '../../components/TableScrollFooter'
+import { tableScrollConfig } from '../../tableScrollConfig'
+import { useInfiniteTable } from '../../useInfiniteTable'
 import Modal from '../../components/Modal'
 import UserCarts from '../../components/UserCarts'
 import UserDetail from '../../components/UserDetail'
 import UserForm from '../../components/UserForm'
-import type { Cart, CartsResponse } from '../../type/cart'
 import type { UserInput, UserListItem } from '../../type/user'
-import { fetchUserPage, formatUserAddress, readUserChanges, saveUserChanges, userPageSize } from '../../userDirectory'
-import type { UserChanges } from '../../userDirectory'
+import { fetchUserPage, formatUserAddress, saveUserChanges } from './userDirectory'
+import type { UserChanges } from './userDirectory'
+import { selectUserChanges, selectUserEntities, userChangesSaved, usersReceived } from './usersSlice'
 import UserTableSkeleton from './UserTableSkeleton'
 
 type UserAction =
@@ -25,84 +27,41 @@ type UserAction =
 
 export default function Users() {
   const directory = useRef<UserListItem[] | null>(null)
-  const [users, setUsers] = useState<UserListItem[]>([])
-  const [total, setTotal] = useState(0)
-  const [changes, setChanges] = useState(readUserChanges)
+  const dispatch = useAppDispatch()
+  const changes = useAppSelector(selectUserChanges)
+  const entities = useAppSelector(selectUserEntities)
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [attempt, setAttempt] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [action, setAction] = useState<UserAction | null>(null)
   const [cartBusy, setCartBusy] = useState(false)
-  const [cartOwnerIds, setCartOwnerIds] = useState<Set<number> | null>()
 
-  useEffect(() => {
-    const controller = new AbortController()
-    api.get<CartsResponse<Pick<Cart, 'userId'>>>('/carts', {
-      params: { limit: 0, select: 'userId' },
-      signal: controller.signal,
-    }).then(({ data }) => {
-      if (!controller.signal.aborted) setCartOwnerIds(new Set(data.carts.map((cart) => cart.userId)))
-    }).catch(() => {
-      if (!controller.signal.aborted) setCartOwnerIds(null)
-    })
-    return () => controller.abort()
-  }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await fetchUserPage(page, search, changes, directory, controller.signal)
-        if (controller.signal.aborted) return
-        const lastPage = Math.max(1, Math.ceil(result.total / userPageSize))
-        setTotal(result.total)
-        if (page > lastPage) {
-          setPage(lastPage)
-          return
-        }
-        setUsers(result.users)
-        setLoading(false)
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setError(apiError(error, 'Could not load users. Please try again.'))
-          setLoading(false)
-        }
-      }
-    }, search.trim() && page === 1 ? 200 : 0)
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [attempt, changes, page, search])
-
-  const lastPage = Math.max(1, Math.ceil(total / userPageSize))
-  const offset = (page - 1) * userPageSize
-
-  function hasNoCart(userId: number) {
-    return userId < 0 || (cartOwnerIds != null && !cartOwnerIds.has(userId))
-  }
-
-  function startLoading() {
-    setLoading(true)
-    setError('')
-  }
-
-  function changePage(next: number) {
-    startLoading()
-    setPage(next)
-  }
+  const query = search.trim()
+  const fetchBatch = useCallback(async (skip: number, limit: number, signal: AbortSignal) => {
+    const { users, total } = await fetchUserPage(skip, limit, query, changes, directory, signal)
+    signal.throwIfAborted()
+    dispatch(usersReceived(users))
+    return { rows: users.map(({ id }) => ({ id })), total }
+  }, [changes, dispatch, query])
+  const scroll = useInfiniteTable(fetchBatch, tableScrollConfig.users, {
+    searching: !!query,
+    paused: action !== null,
+    errorMessage: 'Could not load users. Please try again.',
+  })
+  const { rows, loading, error } = scroll
+  const users = rows.flatMap(({ id }) => {
+    const user = entities[id]
+    return user && 'email' in user ? [user] : []
+  })
+  const initialLoading = loading && users.length === 0
 
   function closeDialog() {
     setAction(null)
   }
 
-  function persist(next: UserChanges) {
+  function persist(next: UserChanges, removedId?: number) {
     saveUserChanges(next)
-    startLoading()
-    setChanges(next)
+    dispatch(userChangesSaved({ changes: next, removedId }))
+    scroll.reset()
   }
 
   async function saveUser(input: UserInput) {
@@ -111,7 +70,6 @@ export default function Users() {
       const id = Math.min(0, ...changes.added.map((user) => user.id)) - 1
       persist({ ...changes, added: [{ ...input, id }, ...changes.added] })
       setSearch('')
-      setPage(1)
       setStatus('User added.')
     } else if (action?.kind === 'edit') {
       const { user } = action
@@ -130,22 +88,12 @@ export default function Users() {
     if (action?.kind !== 'delete') return
     const { id } = action.user
     if (id < 0) {
-      persist({ ...changes, added: changes.added.filter((entry) => entry.id !== id) })
+      persist({ ...changes, added: changes.added.filter((entry) => entry.id !== id) }, id)
     } else {
       await api.delete('/users/' + id)
-      persist({ ...changes, removed: [...changes.removed, id] })
+      persist({ ...changes, removed: [...changes.removed, id] }, id)
     }
     setStatus('User deleted.')
-  }
-
-  const pagination = {
-    page,
-    pageCount: lastPage,
-    offset,
-    visibleCount: loading || error ? 0 : users.length,
-    total,
-    disabled: loading || !!error,
-    onPageChange: changePage,
   }
 
   return (
@@ -162,21 +110,18 @@ export default function Users() {
           <input
             type="search"
             className="field search-field"
-            placeholder="Search anything here…"
+            placeholder="Search for users…"
             value={search}
-            onChange={(event) => { startLoading(); setSearch(event.target.value); setPage(1) }}
+            onChange={(event) => {
+              const next = event.target.value
+              setSearch(next)
+              if (next.trim() !== query) scroll.reset()
+            }}
           />
           <SearchIcon aria-hidden="true" className="search-icon" />
         </label>
-        <TablePagination label="User pages" {...pagination} />
       </div>
-      <p role="status" className="sr-only">{loading ? 'Loading users…' : status}</p>
-      {error && (
-        <div className="table-error">
-          <p role="alert">{error}</p>
-          <button type="button" className="button button-outline" onClick={() => { startLoading(); directory.current = null; setAttempt(attempt + 1) }}>Retry</button>
-        </div>
-      )}
+      <p role="status" className="sr-only">{initialLoading ? 'Loading users…' : status}</p>
       <div className="table-scroll">
         <table aria-busy={loading} className="responsive-table">
           <thead className="table-header">
@@ -189,9 +134,9 @@ export default function Users() {
               <th scope="col" className="table-heading text-right max-lg:w-20 max-md:w-10 lg:px-2">Actions</th>
             </tr>
           </thead>
-          <tbody className={`divided-rows ${loading ? 'skeleton-pulse' : ''}`}>
-            {loading && <UserTableSkeleton rowCount={userPageSize} />}
-            {!loading && !error && users.map((user) => (
+          <tbody className={`divided-rows ${initialLoading ? 'skeleton-pulse' : ''}`}>
+            {initialLoading && <UserTableSkeleton rowCount={tableScrollConfig.skeletonRows} />}
+            {users.map((user) => (
               <tr key={user.id} className="align-top hover:bg-surface-hover">
                 <th scope="row" className="px-2 py-4 font-normal">
                   <button type="button" onClick={() => setAction({ kind: 'view', user })} className="table-row-link">
@@ -248,9 +193,7 @@ export default function Users() {
         </table>
         {!loading && !error && users.length === 0 && <p className="table-empty">No users found.</p>}
       </div>
-      <div className="table-pagination-footer">
-        <TablePagination label="User pages below the table" {...pagination} />
-      </div>
+      <TableScrollFooter {...scroll} hasRows={users.length > 0} label="users" animateLoadingDots />
 
       {(action?.kind === 'add' || action?.kind === 'edit') && (
         <UserForm user={action.kind === 'edit' ? action.user : undefined} onClose={closeDialog} onSave={saveUser} />

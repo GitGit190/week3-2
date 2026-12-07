@@ -1,6 +1,6 @@
 import type { User } from './user'
 
-export type PostAuthor = Pick<User, 'id' | 'firstName' | 'lastName' | 'username' | 'image'>
+export type PostAuthor = Pick<User, 'id' | 'firstName' | 'lastName' | 'username'> & Partial<Pick<User, 'image'>>
 
 export interface Post {
   id: number

@@ -1,7 +1,8 @@
-import api from './axios/axios'
+import api from '../../axios/axios'
 import { filterProducts } from './productFilters'
 import type { ProductFilterValues } from './productFilters'
-import type { ProductRecord, ProductsResponse } from './type/product'
+import type { ProductRecord, ProductsResponse } from '../../type/product'
+import { tableScrollConfig } from '../../tableScrollConfig'
 
 export interface ProductChanges {
   added: ProductRecord[]
@@ -13,8 +14,9 @@ export interface ProductIndexCache {
   current: { key: string; products: ProductRecord[] } | null
 }
 
-interface PageQuery {
-  page: number
+interface BatchQuery {
+  skip: number
+  limit: number
   search: string
   filters: ProductFilterValues
   changes: ProductChanges
@@ -24,22 +26,19 @@ interface PageQuery {
 
 // This projection has the fields needed to match and order rows without downloading their detail data.
 const indexFields = 'id,title,description,category,price,stock,tags,brand,discountPercentage,rating,sku,weight,availabilityStatus,minimumOrderQuantity,meta'
-const indexPageSize = 100
-
-export async function fetchProductPage({ page, search, filters, changes, index, signal }: PageQuery) {
+export async function fetchProductPage({ skip, limit, search, filters, changes, index, signal }: BatchQuery) {
   const endpoint = filters.category ? '/products/category/' + encodeURIComponent(filters.category) : '/products'
   const dates = {
     modifiedAfter: filters.modifiedAfter ? filters.modifiedAfter + 'Z' : undefined,
     modifiedBefore: filters.modifiedBefore ? filters.modifiedBefore + 'Z' : undefined,
   }
-  const { pageSize, sortBy, order } = filters
-  const offset = pageSize ? (page - 1) * pageSize : 0
+  const { sortBy, order } = filters
   const hasLocalChanges = changes.added.length || changes.removed.length || Object.keys(changes.updated).length
   const sortField = sortBy === 'createdAt' || sortBy === 'updatedAt' ? 'meta.' + sortBy : sortBy || undefined
 
   if (!search.trim() && !hasLocalChanges) {
     const { data } = await api.get<ProductsResponse>(endpoint, {
-      params: { limit: pageSize, skip: offset, ...dates, sortBy: sortField, order: sortField ? order : undefined },
+      params: { limit, skip, ...dates, sortBy: sortField, order: sortField ? order : undefined },
       signal,
     })
     return { products: data.products, total: data.total }
@@ -52,7 +51,7 @@ export async function fetchProductPage({ page, search, filters, changes, index, 
     let total: number
     do {
       const { data } = await api.get<ProductsResponse<ProductRecord>>(endpoint, {
-        params: { limit: indexPageSize, skip: products.length, ...dates, select: indexFields },
+        params: { limit: tableScrollConfig.indexLimit, skip: products.length, ...dates, select: indexFields },
         signal,
       })
       products.push(...data.products)
@@ -72,7 +71,7 @@ export async function fetchProductPage({ page, search, filters, changes, index, 
   ].sort((a, b) => a.id - b.id)
   const eligible = [...changes.added, ...catalog].filter((product) => !removed.has(product.id))
   const matching = filterProducts(eligible, search, filters)
-  const visible = pageSize ? matching.slice(offset, offset + pageSize) : matching
+  const visible = matching.slice(skip, skip + limit)
 
   const offsets = visible
     .filter((product) => !changes.updated[product.id])

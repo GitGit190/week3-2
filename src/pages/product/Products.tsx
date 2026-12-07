@@ -1,23 +1,25 @@
 import "./product.css"
-import { useEffect, useRef, useState } from 'react'
-import api, { apiError } from '../../axios/axios'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import api from '../../axios/axios'
 import EditIcon from '../../assets/edit.svg?react'
 import PlusIcon from '../../assets/plus.svg?react'
 import ProductIcon from '../../assets/product.svg?react'
 import SearchIcon from '../../assets/search.svg?react'
 import TrashIcon from '../../assets/trash.svg?react'
 import DeleteConfirmation from '../../components/DeleteConfirmation'
-import TablePagination from '../../components/TablePagination'
+import TableScrollFooter from '../../components/TableScrollFooter'
+import { tableScrollConfig } from '../../tableScrollConfig'
+import { useInfiniteTable } from '../../useInfiniteTable'
 import ProductDialog from '../../components/ProductDialog'
 import type { ProductAction } from '../../components/ProductDialog'
 import ProductFilters from '../../components/ProductFilters'
 import ProductTableSkeleton from './ProductTableSkeleton'
 import RatingStars from '../../components/RatingStars'
 import { formatPrice } from '../../formatPrice'
-import { fetchProductPage } from '../../productCatalog'
-import type { ProductChanges, ProductIndexCache } from '../../productCatalog'
-import { defaultProductFilters } from '../../productFilters'
-import type { ProductFilterValues } from '../../productFilters'
+import { fetchProductPage } from './productCatalog'
+import type { ProductChanges, ProductIndexCache } from './productCatalog'
+import { defaultProductFilters } from './productFilters'
+import type { ProductFilterValues } from './productFilters'
 import type { DeleteProductResponse, Product, ProductInput, ProductRecord } from '../../type/product'
 
 const storageKey = 'dummyjson-product-changes'
@@ -41,16 +43,11 @@ export default function Products() {
   const index = useRef<ProductIndexCache['current']>(null)
   const [apiCategories, setApiCategories] = useState<string[]>([])
   const [categoryError, setCategoryError] = useState('')
-  const [pageProducts, setPageProducts] = useState<ProductRecord[]>([])
-  const [total, setTotal] = useState(0)
+  const [categoryAttempt, setCategoryAttempt] = useState(0)
   const [changes, setChanges] = useState(readChanges)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [attempt, setAttempt] = useState(0)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(defaultProductFilters)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [page, setPage] = useState(1)
   const [action, setAction] = useState<ProductAction | null>(null)
   const [status, setStatus] = useState('')
 
@@ -60,35 +57,20 @@ export default function Products() {
       .then(({ data }) => { if (!controller.signal.aborted) setApiCategories(data) })
       .catch(() => { if (!controller.signal.aborted) setCategoryError('Could not load categories.') })
     return () => controller.abort()
-  }, [attempt])
+  }, [categoryAttempt])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await fetchProductPage({ page, search, filters, changes, index, signal })
-        if (signal.aborted) return
-        const lastPage = filters.pageSize ? Math.max(1, Math.ceil(result.total / filters.pageSize)) : 1
-        setTotal(result.total)
-        if (page > lastPage) {
-          setPage(lastPage)
-          return
-        }
-        setPageProducts(result.products)
-        setLoading(false)
-      } catch (error) {
-        if (signal.aborted) return
-        setError(apiError(error, 'Could not load products. Please try again.'))
-        setLoading(false)
-      }
-    }, search.trim() && page === 1 ? 200 : 0)
-
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [attempt, changes, filters, page, search])
+  const query = search.trim()
+  const fetchBatch = useCallback(async (skip: number, limit: number, signal: AbortSignal) => {
+    const { products, total } = await fetchProductPage({ skip, limit, search: query, filters, changes, index, signal })
+    return { rows: products, total }
+  }, [changes, filters, query])
+  const scroll = useInfiniteTable(fetchBatch, tableScrollConfig.products, {
+    searching: !!query,
+    paused: action !== null,
+    errorMessage: 'Could not load products. Please try again.',
+  })
+  const { rows: visibleProducts, loading, error } = scroll
+  const initialLoading = loading && visibleProducts.length === 0
 
   const categories = [...new Set([
     filters.category,
@@ -96,43 +78,26 @@ export default function Products() {
     ...changes.added.map((product) => product.category),
     ...Object.values(changes.updated).map((product) => product.category),
   ])].filter(Boolean).sort()
-  const pageCount = filters.pageSize ? Math.max(1, Math.ceil(total / filters.pageSize)) : 1
-  const offset = filters.pageSize ? (page - 1) * filters.pageSize : 0
-  const visibleProducts = loading || error ? [] : pageProducts
 
-  function startLoading() {
-    setLoading(true)
-    setError('')
-  }
-
-  function retry() {
-    startLoading()
+  function retryCategories() {
     setCategoryError('')
-    index.current = null
-    setAttempt(attempt + 1)
+    setCategoryAttempt(current => current + 1)
   }
 
   function changeFilters(next: ProductFilterValues) {
-    startLoading()
     setFilters({ ...next })
-    setPage(1)
+    scroll.reset()
   }
 
   function changeSearch(next: string) {
-    startLoading()
     setSearch(next)
-    setPage(1)
-  }
-
-  function changePage(next: number) {
-    startLoading()
-    setPage(next)
+    if (next.trim() !== query) scroll.reset()
   }
 
   function persist(next: ProductChanges) {
     localStorage.setItem(storageKey, JSON.stringify(next))
-    startLoading()
     setChanges(next)
+    scroll.reset()
   }
 
   async function saveProduct(input: ProductInput) {
@@ -142,7 +107,7 @@ export default function Products() {
       const id = Math.min(0, ...changes.added.map((product) => product.id)) - 1
       persist({ ...changes, added: [markModified({ ...input, ...data, id }), ...changes.added] })
       setSearch('')
-      changeFilters(defaultProductFilters)
+      setFilters(defaultProductFilters)
       setStatus('Product added.')
     } else if (action?.kind === 'edit') {
       const original = action.product
@@ -170,50 +135,35 @@ export default function Products() {
     setStatus('Product deleted.')
   }
 
-  const pagination = {
-    page,
-    pageCount: pageCount,
-    offset,
-    visibleCount: visibleProducts.length,
-    total,
-    disabled: loading || !!error,
-    onPageChange: changePage,
-  }
-
   return (
     <section className="table-panel">
-      <div className="table-toolbar">
-        <h1 className="page-heading">Product list</h1>
-        <button className="button button-primary" onClick={() => setAction({ kind: 'add' })}><PlusIcon aria-hidden="true" focusable="false" className="icon-small" /> Add <span className="max-md:hidden">product</span></button>
-      </div>
-      <div className="table-toolbar mt-3">
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <label className="relative block min-w-0 flex-1 sm:w-64 lg:w-72">
-            <span className="sr-only">Search products</span>
-            <input type="search" className="field search-field" placeholder="Search anything here…" value={search} onChange={(event) => changeSearch(event.target.value)} />
-            <SearchIcon aria-hidden="true" focusable="false" className="search-icon" />
-          </label>
-          <button type="button" className="button button-outline" aria-expanded={filtersOpen} aria-controls="product-filters" onClick={() => setFiltersOpen(!filtersOpen)}>Filters</button>
-        </div>
-        <TablePagination label="Product pages" {...pagination} />
-      </div>
-      <div id="product-filters" hidden={!filtersOpen} className="mt-3">
-        {categoryError && (
-          <div className="mb-3 flex flex-wrap items-center gap-3 text-body-sm">
-            <span role="alert">{categoryError}</span>
-            <button type="button" className="button button-outline" onClick={retry}>Retry</button>
+      <h1 className="page-heading">Product list</h1>
+      <div className="sticky top-0 z-10 -mx-4 mt-1 bg-accent px-4 py-2 sm:-mx-7 sm:px-7">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <label className="relative block min-w-0 flex-1 sm:w-64 lg:w-72">
+              <span className="sr-only">Search products</span>
+              <input type="search" className="field search-field" placeholder="Search for product…" value={search} onChange={(event) => changeSearch(event.target.value)} />
+              <SearchIcon aria-hidden="true" focusable="false" className="search-icon" />
+            </label>
+            <button type="button" className="button button-outline shrink-0" aria-expanded={filtersOpen} aria-controls="product-filters" onClick={() => setFiltersOpen(!filtersOpen)}>Filters</button>
           </div>
-        )}
-        <ProductFilters categories={categories} filters={filters} onChange={changeFilters} onReset={() => { setSearch(''); changeFilters(defaultProductFilters) }} />
+          <button type="button" className="button button-primary shrink-0" aria-label="Add product" onClick={() => setAction({ kind: 'add' })}>
+            <PlusIcon aria-hidden="true" focusable="false" className="icon-small" /> Add <span className="max-md:hidden">product</span>
+          </button>
+        </div>
+        <div id="product-filters" hidden={!filtersOpen} className="mt-3 max-h-[55dvh] overflow-y-auto">
+          {categoryError && (
+            <div className="mb-3 flex flex-wrap items-center gap-3 text-body-sm">
+              <span role="alert">{categoryError}</span>
+              <button type="button" className="button button-outline" onClick={retryCategories}>Retry</button>
+            </div>
+          )}
+          <ProductFilters categories={categories} filters={filters} onChange={changeFilters} onReset={() => { setSearch(''); changeFilters(defaultProductFilters) }} />
+        </div>
       </div>
       <p role="status" className="sr-only">{status}</p>
-      {error && (
-        <div className="table-error">
-          <p role="alert">{error}</p>
-          <button className="button button-outline" onClick={retry}>Retry</button>
-        </div>
-      )}
-      {loading && <p role="status" className="sr-only">Loading products…</p>}
+      {initialLoading && <p role="status" className="sr-only">Loading products…</p>}
       <div className="table-scroll">
         <table aria-busy={loading} className="responsive-table">
           <thead className="table-header">
@@ -226,8 +176,8 @@ export default function Products() {
               <th scope="col" className="table-heading text-right max-lg:w-20 max-md:w-10">Actions</th>
             </tr>
           </thead>
-          <tbody className={`divided-rows ${loading ? 'skeleton-pulse' : ''}`}>
-            {loading && <ProductTableSkeleton rowCount={filters.pageSize || defaultProductFilters.pageSize} />}
+          <tbody className={`divided-rows ${initialLoading ? 'skeleton-pulse' : ''}`}>
+            {initialLoading && <ProductTableSkeleton rowCount={tableScrollConfig.skeletonRows} />}
             {visibleProducts.map((product) => (
               <tr key={product.id} className="hover:bg-surface-hover">
                 <th scope="row" className="px-2 py-4 font-medium">
@@ -281,9 +231,7 @@ export default function Products() {
         </table>
         {!loading && !error && visibleProducts.length === 0 && <p className="table-empty">No products found.</p>}
       </div>
-      <div className="table-pagination-footer">
-        <TablePagination label="Product pages below the table" {...pagination} />
-      </div>
+      <TableScrollFooter {...scroll} hasRows={visibleProducts.length > 0} label="products" animateLoadingDots />
       {action?.kind === 'delete' ? (
         <DeleteConfirmation
           title="Delete product"

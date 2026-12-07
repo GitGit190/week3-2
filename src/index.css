@@ -82,8 +82,18 @@
     @apply mt-4 flex flex-wrap items-center gap-3 rounded-md border border-divider p-3 text-body-sm;
   }
 
-  .table-pagination-footer {
-    @apply mt-4 flex justify-end;
+  .table-loading-dots {
+    @apply inline-block;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: table-loading-dots 1.2s step-end infinite;
+    }
+  }
+
+  @keyframes table-loading-dots {
+    0% { clip-path: inset(0 66.67% 0 0); }
+    33.33% { clip-path: inset(0 33.33% 0 0); }
+    66.67%, 100% { clip-path: inset(0); }
   }
 
   .table-row-link {
