@@ -106,11 +106,11 @@ export default function Users() {
       </div>
       <div className="table-toolbar mt-3">
         <label className="relative block w-full sm:w-64 lg:w-72">
-          <span className="sr-only">Search users</span>
+          <span className="sr-only">Search users by name or email</span>
           <input
             type="search"
             className="field search-field"
-            placeholder="Search for users…"
+            placeholder="Search by name or email…"
             value={search}
             onChange={(event) => {
               const next = event.target.value

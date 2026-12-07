@@ -44,16 +44,16 @@ export async function fetchUserPage(
   directory: { current: UserListItem[] | null },
   signal: AbortSignal,
 ) {
-  const query = search.trim()
-  if (!changes.added.length && !changes.removed.length && !Object.keys(changes.updated).length) {
-    const { data } = await api.get<UsersResponse<UserListItem>>(query ? '/users/search' : '/users', {
-      params: { limit, skip, select: userFields, q: query || undefined },
+  const query = search.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!query && !changes.added.length && !changes.removed.length && !Object.keys(changes.updated).length) {
+    const { data } = await api.get<UsersResponse<UserListItem>>('/users', {
+      params: { limit, skip, select: userFields },
       signal,
     })
     return { users: data.users, total: data.total }
   }
 
-  // DummyJSON simulates writes. Use the projected directory to keep local rows and counts consistent.
+  // Search by full name or email and apply simulated writes before slicing the results.
   if (!directory.current) {
     const users: UserListItem[] = []
     let total: number
@@ -69,10 +69,9 @@ export async function fetchUserPage(
     directory.current = users
   }
   const removed = new Set(changes.removed)
-  const needle = query.toLowerCase()
   const users = [...changes.added, ...directory.current.map((user) => changes.updated[user.id] ?? user)]
-    .filter((user) => !removed.has(user.id) && [
-      `${user.firstName} ${user.lastName}`, user.username, user.email, user.phone, user.company?.name,
-    ].some((value) => value?.toLowerCase().includes(needle)))
+    .filter((user) => !removed.has(user.id) && (!query
+      || `${user.firstName} ${user.lastName}`.toLowerCase().includes(query)
+      || user.email?.toLowerCase().includes(query)))
   return { users: users.slice(skip, skip + limit), total: users.length }
 }
