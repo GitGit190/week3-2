@@ -1,6 +1,7 @@
 import './user.css'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import EditIcon from '@/assets/edit.svg?react'
+import CartIcon from '@/assets/cart.svg?react'
 import PlusIcon from '@/assets/plus.svg?react'
 import SearchIcon from '@/assets/search.svg?react'
 import TrashIcon from '@/assets/trash.svg?react'
@@ -11,9 +12,12 @@ import {
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import DeleteConfirmation from '@/components/DeleteConfirmation'
 import TableScrollFooter from '@/components/TableScrollFooter'
+import VirtualTableBody from '@/components/VirtualTableBody'
 import { tableScrollConfig } from '@/tableScrollConfig'
 import { useInfiniteTable } from '@/useInfiniteTable'
+import { useVirtualWindowList } from '@/useVirtualWindowList'
 import Modal from '@/components/Modal'
+import Input from '@/components/Input'
 import UserCarts from '@/components/UserCarts'
 import UserDetail from '@/components/UserDetail'
 import UserForm from '@/components/UserForm'
@@ -35,6 +39,7 @@ type UserAction =
   | { kind: 'view' | 'carts' | 'edit' | 'delete'; user: UserTableRow }
 
 export default function Users() {
+  const layoutRef = useRef<HTMLElement>(null)
   const dispatch = useAppDispatch()
   const changes = useAppSelector(selectUserChanges)
   const [getUsers] = useLazyGetUsersQuery()
@@ -72,6 +77,8 @@ export default function Users() {
     errorMessage: 'Could not load users. Please try again.',
   })
   const { rows: users, loading, error } = scroll
+  const { listRef, virtualizer, scrollToStartIfPastList } =
+    useVirtualWindowList<HTMLTableSectionElement, HTMLTableRowElement>(users, 136, layoutRef)
   const initialLoading = loading && users.length === 0
 
   function closeDialog() {
@@ -103,48 +110,54 @@ export default function Users() {
   }
 
   return (
-    <section className="table-panel min-h-[calc(100dvh-5rem)]">
-      <div className="table-toolbar">
-        <h1 className="page-heading">User list</h1>
-        <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label="Add user" onClick={() => setAction({ kind: 'add' })}>
-          <PlusIcon aria-hidden="true" focusable="false" className="icon-small" />
-          <span className="max-md:hidden">Add user</span>
-        </button>
-      </div>
-      <div className="table-toolbar mt-3">
-        <label className="relative block w-full sm:w-64 lg:w-72">
-          <span className="sr-only">Search users by name or email</span>
-          <input
-            type="search"
-            className="field search-field"
-            placeholder="Search by name or email…"
-            value={search}
-            onChange={(event) => {
-              const next = event.target.value
-              setSearch(next)
-              if (normalizeUserSearch(next) !== query) scroll.reset()
-            }}
-          />
-          <SearchIcon aria-hidden="true" className="search-icon" />
-        </label>
+    <section ref={layoutRef} className="table-panel min-h-[calc(100dvh-5rem)]">
+      <h1 className="page-heading">User list</h1>
+      <div className="sticky top-0 z-10 -mx-4 mt-1 bg-accent px-4 py-2 sm:-mx-7 sm:px-7">
+        <div className="flex items-center justify-between gap-2">
+          <label className="relative block min-w-0 flex-1 sm:max-w-64 lg:max-w-72">
+            <span className="sr-only">Search users by name or email</span>
+            <Input
+              type="search"
+              className="search-field"
+              placeholder="Search by name or email…"
+              value={search}
+              onChange={(event) => {
+                const next = event.target.value
+                setSearch(next)
+                if (normalizeUserSearch(next) !== query) {
+                  scrollToStartIfPastList()
+                  scroll.reset()
+                }
+              }}
+            />
+            <SearchIcon aria-hidden="true" focusable="false" className="search-icon" />
+          </label>
+          <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label="Add user" onClick={() => setAction({ kind: 'add' })}>
+            <PlusIcon aria-hidden="true" focusable="false" className="icon-small" />
+            <span className="max-md:hidden">Add user</span>
+          </button>
+        </div>
       </div>
       <p role="status" className="sr-only">{initialLoading ? 'Loading users…' : status}</p>
       <div className="table-scroll">
-        <table aria-busy={loading} className="responsive-table">
+        <table aria-busy={loading} className="responsive-table virtual-table">
           <thead className="table-header">
             <tr>
               <th scope="col" className="table-heading px-2 lg:w-[29%]">User</th>
-              <th scope="col" className="table-secondary table-heading w-[25%]">Address</th>
-              <th scope="col" className="table-secondary table-heading">Gender</th>
-              <th scope="col" className="table-secondary table-heading">Phone</th>
-              <th scope="col" className="table-secondary table-heading">Age</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[20%]">Address</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[10%]">Gender</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[17%]">Phone</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[6%]">Age</th>
               <th scope="col" className="table-heading text-right max-lg:w-20 max-md:w-10 lg:px-2">Actions</th>
             </tr>
           </thead>
-          <tbody className={`divided-rows ${initialLoading ? 'skeleton-pulse' : ''}`}>
-            {initialLoading && <UserTableSkeleton rowCount={tableScrollConfig.skeletonRows} />}
-            {users.map((user) => (
-              <tr key={user.id} className="align-top hover:bg-surface-hover">
+          <VirtualTableBody
+            rows={users}
+            bodyRef={listRef}
+            virtualizer={virtualizer}
+            skeleton={initialLoading ? <UserTableSkeleton rowCount={tableScrollConfig.skeletonRows} /> : undefined}
+            renderCells={user => (
+              <>
                 <th scope="row" className="px-2 py-4 font-normal">
                   <button type="button" onClick={() => setAction({ kind: 'view', user })} className="table-row-link">
                     {user.image
@@ -193,10 +206,15 @@ export default function Users() {
                       <TrashIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">Delete</span>
                     </button>
                   </div>
+                  <div className="user-table-cart-action">
+                    <button type="button" className="button button-outline table-action-compact" aria-label={`Carts for ${user.firstName} ${user.lastName}`} onClick={() => setAction({ kind: 'carts', user })}>
+                      <CartIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">Carts</span>
+                    </button>
+                  </div>
                 </td>
-              </tr>
-            ))}
-          </tbody>
+              </>
+            )}
+          />
         </table>
         {!loading && !error && users.length === 0 && <p className="table-empty">No users found.</p>}
       </div>
@@ -213,12 +231,14 @@ export default function Users() {
           onConfirm={deleteUser}
         />
       )}
-      {(action?.kind === 'view' || action?.kind === 'carts') && (
-        <Modal title={action.kind === 'view' ? 'User details' : `Carts for ${action.user.firstName} ${action.user.lastName}`} onClose={closeDialog} wide busy={cartBusy}>
-          <div className="space-y-6">
-            {action.kind === 'view' && <UserDetail user={action.user} />}
-            <UserCarts userId={action.user.id} onBusyChange={setCartBusy} />
-          </div>
+      {action?.kind === 'view' && (
+        <Modal title="User details" onClose={closeDialog} wide>
+          <UserDetail user={action.user} />
+        </Modal>
+      )}
+      {action?.kind === 'carts' && (
+        <Modal title={`Carts for ${action.user.firstName} ${action.user.lastName}`} onClose={closeDialog} wide busy={cartBusy}>
+          <UserCarts userId={action.user.id} onBusyChange={setCartBusy} />
         </Modal>
       )}
     </section>

@@ -8,9 +8,12 @@ import ProductIcon from '@/assets/product.svg?react'
 import SearchIcon from '@/assets/search.svg?react'
 import TrashIcon from '@/assets/trash.svg?react'
 import DeleteConfirmation from '@/components/DeleteConfirmation'
+import Input from '@/components/Input'
 import TableScrollFooter from '@/components/TableScrollFooter'
+import VirtualTableBody from '@/components/VirtualTableBody'
 import { tableScrollConfig } from '@/tableScrollConfig'
 import { useInfiniteTable } from '@/useInfiniteTable'
+import { useVirtualWindowList } from '@/useVirtualWindowList'
 import ProductDialog from '@/components/ProductDialog'
 import type { ProductAction } from '@/components/ProductDialog'
 import ProductFilters from '@/components/ProductFilters'
@@ -41,6 +44,7 @@ function markModified(product: ProductRecord): ProductRecord {
 }
 
 export default function Products() {
+  const layoutRef = useRef<HTMLElement>(null)
   const index = useRef<ProductIndexCache['current']>(null)
   const [apiCategories, setApiCategories] = useState<string[]>([])
   const [categoryError, setCategoryError] = useState('')
@@ -71,6 +75,8 @@ export default function Products() {
     errorMessage: 'Could not load products. Please try again.',
   })
   const { rows: visibleProducts, loading, error } = scroll
+  const { listRef, virtualizer, scrollToStartIfPastList } =
+    useVirtualWindowList<HTMLTableSectionElement, HTMLTableRowElement>(visibleProducts, 112, layoutRef)
   const initialLoading = loading && visibleProducts.length === 0
 
   const categories = [...new Set([
@@ -87,12 +93,16 @@ export default function Products() {
 
   function changeFilters(next: ProductFilterValues) {
     setFilters({ ...next })
+    scrollToStartIfPastList()
     scroll.reset()
   }
 
   function changeSearch(next: string) {
     setSearch(next)
-    if (next.trim() !== query) scroll.reset()
+    if (next.trim() !== query) {
+      scrollToStartIfPastList()
+      scroll.reset()
+    }
   }
 
   function persist(next: ProductChanges) {
@@ -137,14 +147,14 @@ export default function Products() {
   }
 
   return (
-    <section className="table-panel">
+    <section ref={layoutRef} className="table-panel">
       <h1 className="page-heading">Product list</h1>
       <div className="sticky top-0 z-10 -mx-4 mt-1 bg-accent px-4 py-2 sm:-mx-7 sm:px-7">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <label className="relative block min-w-0 flex-1 sm:w-64 lg:w-72">
               <span className="sr-only">Search products</span>
-              <input type="search" className="field search-field" placeholder="Search for product…" value={search} onChange={(event) => changeSearch(event.target.value)} />
+              <Input type="search" className="search-field" placeholder="Search for product…" value={search} onChange={(event) => changeSearch(event.target.value)} />
               <SearchIcon aria-hidden="true" focusable="false" className="search-icon" />
             </label>
             <button
@@ -177,21 +187,24 @@ export default function Products() {
       <p role="status" className="sr-only">{status}</p>
       {initialLoading && <p role="status" className="sr-only">Loading products…</p>}
       <div className="table-scroll">
-        <table aria-busy={loading} className="responsive-table">
+        <table aria-busy={loading} className="responsive-table virtual-table">
           <thead className="table-header">
             <tr>
               <th scope="col" className="table-heading px-2 lg:w-[30%]">Product</th>
-              <th scope="col" className="table-secondary table-heading">Category</th>
-              <th scope="col" className="table-secondary table-heading">Brand</th>
-              <th scope="col" className="table-secondary table-heading">Price</th>
-              <th scope="col" className="table-secondary table-heading whitespace-nowrap">In Stock</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[18%]">Category</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[17%]">Brand</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[11%]">Price</th>
+              <th scope="col" className="table-secondary table-heading whitespace-nowrap lg:w-[9%]">In Stock</th>
               <th scope="col" className="table-heading text-right max-lg:w-20 max-md:w-10">Actions</th>
             </tr>
           </thead>
-          <tbody className={`divided-rows ${initialLoading ? 'skeleton-pulse' : ''}`}>
-            {initialLoading && <ProductTableSkeleton rowCount={tableScrollConfig.skeletonRows} />}
-            {visibleProducts.map((product) => (
-              <tr key={product.id} className="hover:bg-surface-hover">
+          <VirtualTableBody
+            rows={visibleProducts}
+            bodyRef={listRef}
+            virtualizer={virtualizer}
+            skeleton={initialLoading ? <ProductTableSkeleton rowCount={tableScrollConfig.skeletonRows} /> : undefined}
+            renderCells={product => (
+              <>
                 <th scope="row" className="px-2 py-4 font-medium">
                   <button onClick={() => setAction({ kind: 'view', product })} className="table-row-link">
                     {product.thumbnail
@@ -237,9 +250,9 @@ export default function Products() {
                     <button className="button button-outline table-action-compact" onClick={() => setAction({ kind: 'delete', product })} aria-label={'Delete ' + product.title}><TrashIcon aria-hidden="true" focusable="false" className="icon-small" /><span className="max-lg:hidden">Delete</span></button>
                   </div>
                 </td>
-              </tr>
-            ))}
-          </tbody>
+              </>
+            )}
+          />
         </table>
         {!loading && !error && visibleProducts.length === 0 && <p className="table-empty">No products found.</p>}
       </div>

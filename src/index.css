@@ -1,3 +1,5 @@
+@layer radix, theme, base, components, utilities;
+@import "@radix-ui/themes/styles.css" layer(radix);
 @import "tailwindcss";
 @import "./App.css";
 
@@ -38,6 +40,29 @@
 }
 
 @layer components {
+  .app-theme {
+    font-family: inherit;
+  }
+
+  .app-input {
+    height: auto;
+    box-shadow: none;
+  }
+
+  .app-input input {
+    padding: 0;
+    font: inherit;
+  }
+
+  .app-input input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .app-input:has(input:focus-visible) {
+    outline: 2px solid var(--color-brand-muted);
+    outline-offset: 3px;
+  }
+
   .page-heading {
     @apply text-h1 font-semibold tracking-tight;
   }
@@ -64,6 +89,15 @@
 
   .responsive-table {
     @apply w-full border-collapse text-left text-caption sm:text-body-sm max-lg:table-fixed lg:min-w-[760px];
+  }
+
+  .virtual-table {
+    @apply table-fixed border-separate border-spacing-0;
+  }
+
+  .virtual-table .table-header > tr > th,
+  .virtual-table-row > :is(th, td) {
+    @apply border-b border-divider;
   }
 
   .table-header {

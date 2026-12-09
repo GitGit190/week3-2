@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
+import { Theme } from '@radix-ui/themes'
 import './index.css'
 import App from './App.tsx'
 import { store } from './store/store.ts'
@@ -8,7 +9,9 @@ import { store } from './store/store.ts'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
-      <App />
+      <Theme className="app-theme" hasBackground={false}>
+        <App />
+      </Theme>
     </Provider>
   </StrictMode>,
 )

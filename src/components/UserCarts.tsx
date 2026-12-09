@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import api, { apiError } from '@/axios/axios'
 import type { Cart, CartProductInput, CartsResponse } from '@/type/cart'
 import type { ProductsResponse } from '@/type/product'
@@ -26,6 +26,7 @@ interface Props {
 }
 
 export default function UserCarts({ userId, onBusyChange }: Props) {
+  const updating = useRef(false)
   const [carts, setCarts] = useState<Cart[]>()
   const [options, setOptions] = useState<CartOption[]>()
   const [cartError, setCartError] = useState('')
@@ -62,6 +63,8 @@ export default function UserCarts({ userId, onBusyChange }: Props) {
   }, [hasCarts, optionsAttempt])
 
   async function update(cart: Cart, products: CartProductInput[]) {
+    if (updating.current) return false
+    updating.current = true
     setUpdateError('')
     setStatus('')
     setBusy(true)
@@ -76,6 +79,7 @@ export default function UserCarts({ userId, onBusyChange }: Props) {
       setUpdateError(apiError(error, 'Could not update this cart. Please try again.'))
       return false
     } finally {
+      updating.current = false
       setBusy(false)
       onBusyChange(false)
     }

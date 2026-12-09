@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { apiError } from '@/axios/axios'
 import Modal from './Modal'
+import Input from './Input'
 import ProductDetail from './ProductDetail'
 import type { ProductInput, ProductRecord } from '@/type/product'
 
@@ -70,12 +71,12 @@ export default function ProductDialog({ action, onClose, onSave }: Props) {
           <fieldset disabled={busy} className="grid grid-cols-2 gap-4">
             <label className="col-span-2 product-form-field">
               <span>Product name</span>
-              <input className="field" aria-invalid={!!errors.title} {...register('title')} />
+              <Input aria-invalid={!!errors.title} {...register('title')} />
               {errors.title && <span role="alert" className="form-field-error">{errors.title.message}</span>}
             </label>
             <label className="col-span-2 product-form-field">
               <span>Category</span>
-              <input className="field" aria-invalid={!!errors.category} {...register('category')} />
+              <Input aria-invalid={!!errors.category} {...register('category')} />
               {errors.category && <span role="alert" className="form-field-error">{errors.category.message}</span>}
             </label>
             <label className="product-form-field">

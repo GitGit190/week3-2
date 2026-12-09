@@ -3,14 +3,17 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import SearchIcon from '@/assets/search.svg?react'
 import api, { apiError } from '@/axios/axios'
 import Modal from '@/components/Modal'
+import Input from '@/components/Input'
 import PostCard from '@/components/PostCard'
 import PostDetail from '@/components/PostDetail'
 import type { Post, PostsResponse } from '@/type/post'
+import { useVirtualWindowList } from '@/useVirtualWindowList'
 import PostFeedSkeleton from './PostFeedSkeleton'
 
 const pageSize = 10
 
 export default function Posts() {
+  const layoutRef = useRef<HTMLElement>(null)
   const loadMoreTarget = useRef<HTMLDivElement>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [search, setSearch] = useState('')
@@ -21,6 +24,8 @@ export default function Posts() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
+  const { listRef, virtualizer, scrollToStartIfPastList } =
+    useVirtualWindowList<HTMLDivElement>(posts, 320, layoutRef, 16)
 
   const query = search.trim()
   const hasMore = nextOffset < total
@@ -79,6 +84,7 @@ export default function Posts() {
   function changeSearch(value: string) {
     setSearch(value)
     if (value.trim() === query) return
+    scrollToStartIfPastList()
     setPosts([])
     setOffset(0)
     setNextOffset(0)
@@ -94,14 +100,14 @@ export default function Posts() {
   }
 
   return (
-    <section aria-labelledby="posts-heading" className="mx-auto max-w-3xl space-y-4 pb-4">
+    <section ref={layoutRef} aria-labelledby="posts-heading" className="mx-auto max-w-3xl space-y-4 pb-4">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider bg-accent p-4 sm:px-6">
         <h1 id="posts-heading" className="page-heading">Posts</h1>
         <label className="relative block w-full sm:w-64">
           <span className="sr-only">Search posts</span>
-          <input
+          <Input
             type="search"
-            className="field search-field"
+            className="search-field"
             placeholder="Search posts…"
             value={search}
             onChange={(event) => changeSearch(event.target.value)}
@@ -111,7 +117,22 @@ export default function Posts() {
       </header>
 
       <div aria-busy={loading} className="space-y-4">
-        {posts.map((post) => <PostCard key={post.id} post={post} onOpen={() => setSelectedPost(post)} />)}
+        <div ref={listRef} className="relative" hidden={!posts.length} style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map(({ index, key, start }) => {
+            const post = posts[index]
+            return (
+              <div
+                key={key}
+                data-index={index}
+                ref={virtualizer.measureElement}
+                className="absolute inset-x-0 top-0"
+                style={{ transform: `translateY(${start - virtualizer.options.scrollMargin}px)` }}
+              >
+                <PostCard post={post} onOpen={() => setSelectedPost(post)} />
+              </div>
+            )
+          })}
+        </div>
         {loading && <PostFeedSkeleton count={posts.length ? 2 : 3} />}
       </div>
       {loading && <p role="status" className="sr-only">{posts.length ? 'Loading more posts…' : 'Loading posts…'}</p>}

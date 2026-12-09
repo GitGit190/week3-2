@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import api, { apiError } from '@/axios/axios'
+import Input from '@/components/Input'
 import { sessionKey } from '@/layouts/AuthLayout'
 import type { LoginResponse } from '@/type/auth'
 
@@ -49,12 +50,12 @@ export default function SignIn() {
       <form noValidate onSubmit={handleSubmit(signIn)} className="auth-form">
         <label className="auth-form-field">
           <span>Username</span>
-          <input className="field" placeholder="Enter your username" autoComplete="username" aria-invalid={!!errors.username} {...register('username')} />
+          <Input placeholder="Enter your username" autoComplete="username" aria-invalid={!!errors.username} {...register('username')} />
           {errors.username && <span role="alert" className="block form-field-error">{errors.username.message}</span>}
         </label>
         <label className="auth-form-field">
           <span>Password</span>
-          <input className="field" type="password" placeholder="Enter your password" autoComplete="current-password" aria-invalid={!!errors.password} {...register('password')} />
+          <Input type="password" placeholder="Enter your password" autoComplete="current-password" aria-invalid={!!errors.password} {...register('password')} />
           {errors.password && <span role="alert" className="block form-field-error">{errors.password.message}</span>}
         </label>
         {error && <p role="alert" className="form-error">{error}</p>}

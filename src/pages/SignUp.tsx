@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import api, { apiError } from '@/axios/axios'
+import Input from '@/components/Input'
 import type { SignupResponse } from '@/type/auth'
 
 const schema = z.object({
@@ -47,18 +48,18 @@ export default function SignUp() {
       <form noValidate onSubmit={handleSubmit(signUp)} className="auth-form">
         <label className="auth-form-field">
           <span>Full name</span>
-          <input className="field" placeholder="Enter your full name" autoComplete="name" aria-invalid={!!errors.fullName} {...register('fullName')} />
+          <Input placeholder="Enter your full name" autoComplete="name" aria-invalid={!!errors.fullName} {...register('fullName')} />
           {errors.fullName && <span role="alert" className="block form-field-error">{errors.fullName.message}</span>}
         </label>
         <label className="auth-form-field">
           <span>Email address</span>
-          <input className="field" type="email" placeholder="Enter your email" autoComplete="email" aria-invalid={!!errors.email} {...register('email')} />
+          <Input type="email" placeholder="Enter your email" autoComplete="email" aria-invalid={!!errors.email} {...register('email')} />
           {errors.email && <span role="alert" className="block form-field-error">{errors.email.message}</span>}
         </label>
         <div>
           <label htmlFor="signup-password" className="block text-body-sm font-medium">Password</label>
           <div className="relative mt-1.5">
-            <input id="signup-password" className="field pr-16" type={showPassword ? 'text' : 'password'} placeholder="At least 8 characters" autoComplete="new-password" aria-invalid={!!errors.password} {...register('password')} />
+            <Input id="signup-password" className="pr-16" type={showPassword ? 'text' : 'password'} placeholder="At least 8 characters" autoComplete="new-password" aria-invalid={!!errors.password} {...register('password')} />
             <button type="button" aria-controls="signup-password" className="absolute inset-y-0 right-0 px-3 text-caption font-medium" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button>
           </div>
           {errors.password && <p role="alert" className="mt-1 text-caption text-red-700">{errors.password.message}</p>}

@@ -1,9 +1,17 @@
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useId, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { apiError } from '@/axios/axios'
 import type { UserInput, UserTableRow } from '@/type/user'
 import Modal from './Modal'
+import Input from './Input'
+import SelectField from './SelectField'
+
+const roleOptions = [
+  { value: 'user', label: 'User' },
+  { value: 'moderator', label: 'Moderator' },
+  { value: 'admin', label: 'Admin' },
+]
 
 const schema = z.object({
   firstName: z.string().trim().min(1, 'Enter a first name.'),
@@ -50,8 +58,9 @@ interface Props {
 }
 
 export default function UserForm({ user, onSave, onClose }: Props) {
+  const roleId = useId()
   const [error, setError] = useState('')
-  const { register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<Fields>({
+  const { control, register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<Fields>({
     defaultValues: {
       firstName: user?.firstName, lastName: user?.lastName, email: user?.email, username: user?.username,
       phone: user?.phone, age: user?.age, gender: user?.gender, role: user?.role ?? 'user',
@@ -88,20 +97,37 @@ export default function UserForm({ user, onSave, onClose }: Props) {
       <form noValidate onSubmit={handleSubmit(save)} className="space-y-4">
         <fieldset disabled={isSubmitting} className="grid gap-3 sm:grid-cols-2">
           {fields.map((field) => (
-            <label key={field.name} className="grid gap-1.5 text-body-sm">
+            <label key={field.name} htmlFor={field.name === 'role' ? roleId : undefined} className="grid gap-1.5 text-body-sm">
               <span>{field.label}</span>
               {field.name === 'role' ? (
-                <select className="field" {...register('role')}>
-                  <option value="user">User</option>
-                  <option value="moderator">Moderator</option>
-                  <option value="admin">Admin</option>
-                </select>
-              ) : (
+                <Controller
+                  name="role"
+                  control={control}
+                  render={({ field: { value, onChange, onBlur, ref } }) => (
+                    <SelectField
+                      id={roleId}
+                      value={value}
+                      options={roleOptions}
+                      onValueChange={onChange}
+                      onBlur={onBlur}
+                      triggerRef={ref}
+                      disabled={isSubmitting}
+                      aria-invalid={!!errors.role}
+                    />
+                  )}
+                />
+              ) : field.name === 'age' ? (
                 <input
                   className="field"
+                  type="number"
+                  aria-invalid={!!errors.age}
+                  {...register('age', { valueAsNumber: true })}
+                />
+              ) : (
+                <Input
                   type={'type' in field ? field.type : 'text'}
                   aria-invalid={!!errors[field.name]}
-                  {...register(field.name, { valueAsNumber: field.name === 'age' })}
+                  {...register(field.name)}
                 />
               )}
               {errors[field.name] && <span role="alert" className="form-field-error">{errors[field.name]?.message}</span>}
