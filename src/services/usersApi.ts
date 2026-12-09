@@ -1,32 +1,38 @@
 import { axiosBaseQuery, baseApi } from './baseApi'
 import { tableScrollConfig } from '@/tableScrollConfig'
 import type { PostAuthor } from '@/type/post'
-import type { UserInput, UserListItem, UserProfile, UsersResponse } from '@/type/user'
+import type { UserInput, UserProfile, UsersResponse } from '@/type/user'
 
-const userFields = 'id,firstName,lastName,age,gender,email,phone,username,role,address,company,image'
-const profileFields = 'maidenName,birthDate,bloodGroup,height,weight,eyeColor,hair,university,bank'
-const authorFields = 'id,firstName,lastName,username,image'
+type UserSelection = { fields: readonly (keyof UserProfile)[] }
+type GetUsersParams = UserSelection & { skip: number; limit: number }
+type GetUserParams = UserSelection & { id: number }
+
 const activeAuthorRequests = new Set<Promise<unknown>>()
 const authorRequestLimit = 3
 
-function fetchPage(skip: number, limit: number, signal: AbortSignal) {
-  return axiosBaseQuery<UsersResponse<UserListItem>>({
+function userPageRequest({ skip, limit, fields }: GetUsersParams) {
+  return {
     url: '/users',
-    params: { skip, limit, select: userFields },
-  }, { signal })
+    params: { skip, limit, select: fields.join(',') },
+  }
+}
+
+function userRequest({ id, fields }: GetUserParams) {
+  return { url: '/users/' + id, params: { select: fields.join(',') } }
 }
 
 export const usersApi = baseApi.injectEndpoints({
   endpoints: builder => ({
-    getUsers: builder.query<UsersResponse<UserListItem>, { skip: number; limit: number }>({
-      queryFn: ({ skip, limit }, { signal }) => fetchPage(skip, limit, signal),
+    getUsers: builder.query<UsersResponse<Partial<UserProfile>>, GetUsersParams>({
+      query: userPageRequest,
     }),
-    getUserDirectory: builder.query<UserListItem[], void>({
-      async queryFn(_arg, { signal }) {
-        const users: UserListItem[] = []
+    getUserDirectory: builder.query<Partial<UserProfile>[], UserSelection>({
+      async queryFn({ fields }, { signal }) {
+        const users: Partial<UserProfile>[] = []
         let total: number
         do {
-          const result = await fetchPage(users.length, tableScrollConfig.indexLimit, signal)
+          const config = userPageRequest({ skip: users.length, limit: tableScrollConfig.indexLimit, fields })
+          const result = await axiosBaseQuery<UsersResponse<Partial<UserProfile>>>(config, { signal })
           if ('error' in result) return result
           const { users: page, total: count } = result.data
           if (!page.length) break
@@ -36,17 +42,17 @@ export const usersApi = baseApi.injectEndpoints({
         return { data: users }
       },
     }),
-    getUserProfile: builder.query<UserProfile, number>({
-      query: id => ({ url: '/users/' + id, params: { select: userFields + ',' + profileFields } }),
+    getUserProfile: builder.query<Partial<UserProfile>, GetUserParams>({
+      query: userRequest,
     }),
-    getPostAuthor: builder.query<PostAuthor | null, number>({
-      async queryFn(id, { signal }) {
+    getPostAuthor: builder.query<Partial<PostAuthor> | null, { id: number; fields: readonly (keyof PostAuthor)[] }>({
+      async queryFn(args, { signal }) {
         while (activeAuthorRequests.size >= authorRequestLimit && !signal.aborted) {
           await Promise.race(activeAuthorRequests)
         }
         if (signal.aborted) return { error: {} }
 
-        const pending = axiosBaseQuery<PostAuthor>({ url: '/users/' + id, params: { select: authorFields } }, { signal })
+        const pending = axiosBaseQuery<Partial<PostAuthor>>(userRequest(args), { signal })
         activeAuthorRequests.add(pending)
         try {
           const result = await pending

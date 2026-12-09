@@ -2,10 +2,18 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import { apiError } from '@/axios/axios'
 import { formatUserAddress } from '@/pages/user/userTransforms'
 import { useGetUserProfileQuery } from '@/services/usersApi'
-import type { UserListItem } from '@/type/user'
+import type { UserProfile, UserTableRow } from '@/type/user'
 
-export default function UserDetail({ user }: { user: UserListItem }) {
-  const { currentData: extra, error, isFetching, refetch } = useGetUserProfileQuery(user.id < 0 ? skipToken : user.id)
+const profileFields = [
+  'maidenName', 'birthDate',
+  'bloodGroup', 'height', 'weight', 'eyeColor', 'hair',
+  'university', 'bank',
+] as const satisfies readonly (keyof UserProfile)[]
+
+export default function UserDetail({ user }: { user: UserTableRow }) {
+  const { currentData: extra, error, isFetching, refetch } = useGetUserProfileQuery(
+    user.id < 0 ? skipToken : { id: user.id, fields: profileFields },
+  )
 
   const profile = { ...extra, ...user }
   const details = [

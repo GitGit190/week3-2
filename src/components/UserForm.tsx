@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { apiError } from '@/axios/axios'
-import type { UserInput, UserListItem } from '@/type/user'
+import type { UserInput, UserTableRow } from '@/type/user'
 import Modal from './Modal'
 
 const schema = z.object({
@@ -44,7 +44,7 @@ const fields = [
 ] as const satisfies readonly { name: keyof Fields; label: string; type?: string }[]
 
 interface Props {
-  user?: UserListItem
+  user?: UserTableRow
   onSave: (input: UserInput) => Promise<void>
   onClose: () => void
 }

@@ -17,14 +17,22 @@ import Modal from '@/components/Modal'
 import UserCarts from '@/components/UserCarts'
 import UserDetail from '@/components/UserDetail'
 import UserForm from '@/components/UserForm'
-import type { UserInput, UserListItem } from '@/type/user'
-import { formatUserAddress, getUserPage, normalizeUserSearch } from './userTransforms'
+import type { UserInput, UserProfile, UserTableRow } from '@/type/user'
+import { formatUserAddress, getUserPage, normalizeUserSearch, toUserTableRows } from './userTransforms'
 import { selectUserChanges, userAdded, userRemoved, userUpdated } from '@/store/slices/usersSlice'
 import UserTableSkeleton from './UserTableSkeleton'
 
+const userListFields = [
+  'id', 'firstName', 'lastName',
+  'age', 'gender',
+  'email', 'phone',
+  'username', 'role',
+  'address', 'company', 'image',
+] as const satisfies readonly (keyof UserProfile)[]
+
 type UserAction =
   | { kind: 'add' }
-  | { kind: 'view' | 'carts' | 'edit' | 'delete'; user: UserListItem }
+  | { kind: 'view' | 'carts' | 'edit' | 'delete'; user: UserTableRow }
 
 export default function Users() {
   const dispatch = useAppDispatch()
@@ -43,22 +51,22 @@ export default function Users() {
   const fetchBatch = useCallback(async (skip: number, limit: number, signal: AbortSignal) => {
     if (query || changes.added.length || changes.removed.length || Object.keys(changes.updated).length) {
       // The source directory is shared by every search, including when the search text changes mid-request.
-      const directory = await getDirectory(undefined, true).unwrap()
+      const directory = await getDirectory({ fields: userListFields }, true).unwrap()
       signal.throwIfAborted()
-      return getUserPage(directory, changes, query, skip, limit)
+      return getUserPage(toUserTableRows(directory), changes, query, skip, limit)
     }
 
-    const request = getUsers({ skip, limit }, true)
+    const request = getUsers({ skip, limit, fields: userListFields }, true)
     const abort = () => request.abort()
     signal.addEventListener('abort', abort, { once: true })
     try {
       const { users, total } = await request.unwrap()
-      return { rows: users, total }
+      return { rows: toUserTableRows(users), total }
     } finally {
       signal.removeEventListener('abort', abort)
     }
   }, [changes, getDirectory, getUsers, query])
-  const scroll = useInfiniteTable(fetchBatch, tableScrollConfig.users, {
+  const scroll = useInfiniteTable<UserTableRow>(fetchBatch, tableScrollConfig.users, {
     searching: !!query,
     paused: action !== null,
     errorMessage: 'Could not load users. Please try again.',

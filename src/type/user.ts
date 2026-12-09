@@ -79,3 +79,5 @@ export interface UserChanges {
 export type UserProfile = UserListItem & Partial<Pick<User,
   'maidenName' | 'birthDate' | 'bloodGroup' | 'height' | 'weight' | 'eyeColor' | 'hair' | 'university' | 'bank'
 >>
+
+export type UserTableRow = Pick<UserProfile, 'id'> & Partial<UserProfile>
