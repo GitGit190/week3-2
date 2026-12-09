@@ -1,4 +1,4 @@
-import type { ProductRecord } from '../../type/product'
+import type { ProductRecord } from '@/type/product'
 
 export const productSortOptions = {
   id: ['Product ID', (product) => product.id],

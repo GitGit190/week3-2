@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import api, { apiError } from '../axios/axios'
-import type { Cart, CartProductInput, CartsResponse } from '../type/cart'
-import type { ProductsResponse } from '../type/product'
+import api, { apiError } from '@/axios/axios'
+import type { Cart, CartProductInput, CartsResponse } from '@/type/cart'
+import type { ProductsResponse } from '@/type/product'
 import UserCart from './UserCart'
 import type { CartOption } from './UserCart'
 

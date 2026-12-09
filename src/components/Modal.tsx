@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
-import CloseIcon from '../assets/close.svg?react'
+import CloseIcon from '@/assets/close.svg?react'
 
 interface Props {
   title: string

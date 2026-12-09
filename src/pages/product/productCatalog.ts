@@ -1,8 +1,8 @@
-import api from '../../axios/axios'
+import api from '@/axios/axios'
 import { filterProducts } from './productFilters'
 import type { ProductFilterValues } from './productFilters'
-import type { ProductRecord, ProductsResponse } from '../../type/product'
-import { tableScrollConfig } from '../../tableScrollConfig'
+import type { ProductRecord, ProductsResponse } from '@/type/product'
+import { tableScrollConfig } from '@/tableScrollConfig'
 
 export interface ProductChanges {
   added: ProductRecord[]

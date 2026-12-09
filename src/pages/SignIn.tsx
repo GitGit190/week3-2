@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
-import api, { apiError } from '../axios/axios'
-import { sessionKey } from '../layouts/AuthLayout'
-import type { LoginResponse } from '../type/auth'
+import api, { apiError } from '@/axios/axios'
+import { sessionKey } from '@/layouts/AuthLayout'
+import type { LoginResponse } from '@/type/auth'
 
 const schema = z.object({
   username: z.string().trim().min(1, 'Enter your username.'),

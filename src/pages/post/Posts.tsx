@@ -1,13 +1,11 @@
 import './post.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAppDispatch, useAppSelector } from '../../app/hooks'
-import SearchIcon from '../../assets/search.svg?react'
-import api, { apiError } from '../../axios/axios'
-import Modal from '../../components/Modal'
-import PostCard from '../../components/PostCard'
-import PostDetail from '../../components/PostDetail'
-import type { Post, PostsResponse } from '../../type/post'
-import { fetchPostAuthor, selectUserEntities } from '../user/usersSlice'
+import SearchIcon from '@/assets/search.svg?react'
+import api, { apiError } from '@/axios/axios'
+import Modal from '@/components/Modal'
+import PostCard from '@/components/PostCard'
+import PostDetail from '@/components/PostDetail'
+import type { Post, PostsResponse } from '@/type/post'
 import PostFeedSkeleton from './PostFeedSkeleton'
 
 const pageSize = 10
@@ -15,8 +13,6 @@ const pageSize = 10
 export default function Posts() {
   const loadMoreTarget = useRef<HTMLDivElement>(null)
   const [posts, setPosts] = useState<Post[]>([])
-  const dispatch = useAppDispatch()
-  const authors = useAppSelector(selectUserEntities)
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
   const [nextOffset, setNextOffset] = useState(0)
@@ -28,12 +24,6 @@ export default function Posts() {
 
   const query = search.trim()
   const hasMore = nextOffset < total
-
-  useEffect(() => {
-    for (const id of new Set(posts.map(post => post.userId))) {
-      void dispatch(fetchPostAuthor(id))
-    }
-  }, [dispatch, posts])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -121,7 +111,7 @@ export default function Posts() {
       </header>
 
       <div aria-busy={loading} className="space-y-4">
-        {posts.map((post) => <PostCard key={post.id} post={post} author={authors[post.userId]} onOpen={() => setSelectedPost(post)} />)}
+        {posts.map((post) => <PostCard key={post.id} post={post} onOpen={() => setSelectedPost(post)} />)}
         {loading && <PostFeedSkeleton count={posts.length ? 2 : 3} />}
       </div>
       {loading && <p role="status" className="sr-only">{posts.length ? 'Loading more posts…' : 'Loading posts…'}</p>}
@@ -149,7 +139,7 @@ export default function Posts() {
 
       {selectedPost && (
         <Modal title={selectedPost.title} wide onClose={() => setSelectedPost(null)}>
-          <PostDetail key={selectedPost.id} post={selectedPost} author={authors[selectedPost.userId]} />
+          <PostDetail key={selectedPost.id} post={selectedPost} />
         </Modal>
       )}
     </section>

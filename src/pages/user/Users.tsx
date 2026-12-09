@@ -1,24 +1,25 @@
 import './user.css'
-import { useCallback, useRef, useState } from 'react'
-import EditIcon from '../../assets/edit.svg?react'
-import PlusIcon from '../../assets/plus.svg?react'
-import SearchIcon from '../../assets/search.svg?react'
-import TrashIcon from '../../assets/trash.svg?react'
-import UserIcon from '../../assets/user.svg?react'
-import api from '../../axios/axios'
-import { useAppDispatch, useAppSelector } from '../../app/hooks'
-import DeleteConfirmation from '../../components/DeleteConfirmation'
-import TableScrollFooter from '../../components/TableScrollFooter'
-import { tableScrollConfig } from '../../tableScrollConfig'
-import { useInfiniteTable } from '../../useInfiniteTable'
-import Modal from '../../components/Modal'
-import UserCarts from '../../components/UserCarts'
-import UserDetail from '../../components/UserDetail'
-import UserForm from '../../components/UserForm'
-import type { UserInput, UserListItem } from '../../type/user'
-import { fetchUserPage, formatUserAddress, saveUserChanges } from './userDirectory'
-import type { UserChanges } from './userDirectory'
-import { selectUserChanges, selectUserEntities, userChangesSaved, usersReceived } from './usersSlice'
+import { useCallback, useState } from 'react'
+import EditIcon from '@/assets/edit.svg?react'
+import PlusIcon from '@/assets/plus.svg?react'
+import SearchIcon from '@/assets/search.svg?react'
+import TrashIcon from '@/assets/trash.svg?react'
+import UserIcon from '@/assets/user.svg?react'
+import {
+  useAddUserMutation, useDeleteUserMutation, useLazyGetUserDirectoryQuery, useLazyGetUsersQuery, useUpdateUserMutation,
+} from '@/services/usersApi'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import DeleteConfirmation from '@/components/DeleteConfirmation'
+import TableScrollFooter from '@/components/TableScrollFooter'
+import { tableScrollConfig } from '@/tableScrollConfig'
+import { useInfiniteTable } from '@/useInfiniteTable'
+import Modal from '@/components/Modal'
+import UserCarts from '@/components/UserCarts'
+import UserDetail from '@/components/UserDetail'
+import UserForm from '@/components/UserForm'
+import type { UserInput, UserListItem } from '@/type/user'
+import { formatUserAddress, getUserPage, normalizeUserSearch } from './userTransforms'
+import { selectUserChanges, userAdded, userRemoved, userUpdated } from '@/store/slices/usersSlice'
 import UserTableSkeleton from './UserTableSkeleton'
 
 type UserAction =
@@ -26,73 +27,70 @@ type UserAction =
   | { kind: 'view' | 'carts' | 'edit' | 'delete'; user: UserListItem }
 
 export default function Users() {
-  const directory = useRef<UserListItem[] | null>(null)
   const dispatch = useAppDispatch()
   const changes = useAppSelector(selectUserChanges)
-  const entities = useAppSelector(selectUserEntities)
+  const [getUsers] = useLazyGetUsersQuery()
+  const [getDirectory] = useLazyGetUserDirectoryQuery()
+  const [addUser] = useAddUserMutation()
+  const [updateUser] = useUpdateUserMutation()
+  const [removeUser] = useDeleteUserMutation()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [action, setAction] = useState<UserAction | null>(null)
   const [cartBusy, setCartBusy] = useState(false)
 
-  const query = search.trim()
+  const query = normalizeUserSearch(search)
   const fetchBatch = useCallback(async (skip: number, limit: number, signal: AbortSignal) => {
-    const { users, total } = await fetchUserPage(skip, limit, query, changes, directory, signal)
-    signal.throwIfAborted()
-    dispatch(usersReceived(users))
-    return { rows: users.map(({ id }) => ({ id })), total }
-  }, [changes, dispatch, query])
+    if (query || changes.added.length || changes.removed.length || Object.keys(changes.updated).length) {
+      // The source directory is shared by every search, including when the search text changes mid-request.
+      const directory = await getDirectory(undefined, true).unwrap()
+      signal.throwIfAborted()
+      return getUserPage(directory, changes, query, skip, limit)
+    }
+
+    const request = getUsers({ skip, limit }, true)
+    const abort = () => request.abort()
+    signal.addEventListener('abort', abort, { once: true })
+    try {
+      const { users, total } = await request.unwrap()
+      return { rows: users, total }
+    } finally {
+      signal.removeEventListener('abort', abort)
+    }
+  }, [changes, getDirectory, getUsers, query])
   const scroll = useInfiniteTable(fetchBatch, tableScrollConfig.users, {
     searching: !!query,
     paused: action !== null,
     errorMessage: 'Could not load users. Please try again.',
   })
-  const { rows, loading, error } = scroll
-  const users = rows.flatMap(({ id }) => {
-    const user = entities[id]
-    return user && 'email' in user ? [user] : []
-  })
+  const { rows: users, loading, error } = scroll
   const initialLoading = loading && users.length === 0
 
   function closeDialog() {
     setAction(null)
   }
 
-  function persist(next: UserChanges, removedId?: number) {
-    saveUserChanges(next)
-    dispatch(userChangesSaved({ changes: next, removedId }))
-    scroll.reset()
-  }
-
   async function saveUser(input: UserInput) {
     if (action?.kind === 'add') {
-      await api.post('/users/add', input)
-      const id = Math.min(0, ...changes.added.map((user) => user.id)) - 1
-      persist({ ...changes, added: [{ ...input, id }, ...changes.added] })
+      await addUser(input).unwrap()
+      dispatch(userAdded(input))
       setSearch('')
       setStatus('User added.')
     } else if (action?.kind === 'edit') {
       const { user } = action
-      const next = { ...user, ...input }
-      if (user.id < 0) {
-        persist({ ...changes, added: changes.added.map((entry) => entry.id === user.id ? next : entry) })
-      } else {
-        await api.patch('/users/' + user.id, input)
-        persist({ ...changes, updated: { ...changes.updated, [user.id]: next } })
-      }
+      if (user.id >= 0) await updateUser({ id: user.id, input }).unwrap()
+      dispatch(userUpdated({ ...user, ...input }))
       setStatus('User updated.')
     }
+    scroll.reset()
   }
 
   async function deleteUser() {
     if (action?.kind !== 'delete') return
     const { id } = action.user
-    if (id < 0) {
-      persist({ ...changes, added: changes.added.filter((entry) => entry.id !== id) }, id)
-    } else {
-      await api.delete('/users/' + id)
-      persist({ ...changes, removed: [...changes.removed, id] }, id)
-    }
+    if (id >= 0) await removeUser(id).unwrap()
+    dispatch(userRemoved(id))
+    scroll.reset()
     setStatus('User deleted.')
   }
 
@@ -100,8 +98,9 @@ export default function Users() {
     <section className="table-panel min-h-[calc(100dvh-5rem)]">
       <div className="table-toolbar">
         <h1 className="page-heading">User list</h1>
-        <button type="button" className="button button-primary" onClick={() => setAction({ kind: 'add' })}>
-          <PlusIcon aria-hidden="true" className="icon-small" /> Add user
+        <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label="Add user" onClick={() => setAction({ kind: 'add' })}>
+          <PlusIcon aria-hidden="true" focusable="false" className="icon-small" />
+          <span className="max-md:hidden">Add user</span>
         </button>
       </div>
       <div className="table-toolbar mt-3">
@@ -115,7 +114,7 @@ export default function Users() {
             onChange={(event) => {
               const next = event.target.value
               setSearch(next)
-              if (next.trim() !== query) scroll.reset()
+              if (normalizeUserSearch(next) !== query) scroll.reset()
             }}
           />
           <SearchIcon aria-hidden="true" className="search-icon" />
@@ -193,7 +192,7 @@ export default function Users() {
         </table>
         {!loading && !error && users.length === 0 && <p className="table-empty">No users found.</p>}
       </div>
-      <TableScrollFooter {...scroll} hasRows={users.length > 0} label="users" animateLoadingDots />
+      <TableScrollFooter {...scroll} hasRows={users.length > 0} label="users"/>
 
       {(action?.kind === 'add' || action?.kind === 'edit') && (
         <UserForm user={action.kind === 'edit' ? action.user : undefined} onClose={closeDialog} onSave={saveUser} />

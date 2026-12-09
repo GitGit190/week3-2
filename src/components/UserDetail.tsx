@@ -1,28 +1,11 @@
-import { useEffect, useState } from 'react'
-import api, { apiError } from '../axios/axios'
-import { formatUserAddress, userFields } from '../pages/user/userDirectory'
-import type { UserListItem, UserProfile } from '../type/user'
-
-const profileFields = 'maidenName,birthDate,bloodGroup,height,weight,eyeColor,hair,university,bank'
+import { skipToken } from '@reduxjs/toolkit/query'
+import { apiError } from '@/axios/axios'
+import { formatUserAddress } from '@/pages/user/userTransforms'
+import { useGetUserProfileQuery } from '@/services/usersApi'
+import type { UserListItem } from '@/type/user'
 
 export default function UserDetail({ user }: { user: UserListItem }) {
-  const [extra, setExtra] = useState<UserProfile>()
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    if (user.id < 0) return
-    const controller = new AbortController()
-    api.get<UserProfile>('/users/' + user.id, {
-      params: { select: userFields + ',' + profileFields },
-      signal: controller.signal,
-    })
-      .then(({ data }) => { if (!controller.signal.aborted) setExtra(data) })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setError(apiError(error, 'Could not load the full profile.'))
-      })
-    return () => controller.abort()
-  }, [user.id, attempt])
+  const { currentData: extra, error, isFetching, refetch } = useGetUserProfileQuery(user.id < 0 ? skipToken : user.id)
 
   const profile = { ...extra, ...user }
   const details = [
@@ -50,11 +33,11 @@ export default function UserDetail({ user }: { user: UserListItem }) {
         {profile.image && <img src={profile.image} alt="" className="size-14 shrink-0 rounded-full bg-accent-muted object-cover" />}
         <h3 className="detail-heading">{profile.firstName} {profile.lastName}</h3>
       </div>
-      {user.id > 0 && !extra && !error && <p role="status" className="muted-body-text">Loading profile…</p>}
-      {error && (
+      {isFetching && !extra && <p role="status" className="muted-body-text">Loading profile…</p>}
+      {error != null && (
         <div className="feedback-row">
-          <p role="alert">{error}</p>
-          <button type="button" className="button button-outline" onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry profile</button>
+          <p role="alert">{apiError(error, 'Could not load the full profile.')}</p>
+          <button type="button" className="button button-outline" onClick={() => void refetch()}>Retry profile</button>
         </div>
       )}
       <dl className="grid gap-4 rounded-lg border border-divider p-4 text-body-sm sm:grid-cols-2 lg:grid-cols-3">

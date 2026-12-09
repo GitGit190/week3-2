@@ -1,8 +1,8 @@
 import { Link, matchPath, useLocation } from 'react-router-dom'
-import LogoIcon from '../assets/logo.svg?react'
-import ProductIcon from '../assets/product.svg?react'
-import UserIcon from '../assets/user.svg?react'
-import WorldIcon from '../assets/world.svg?react'
+import LogoIcon from '@/assets/logo.svg?react'
+import ProductIcon from '@/assets/product.svg?react'
+import UserIcon from '@/assets/user.svg?react'
+import WorldIcon from '@/assets/world.svg?react'
 
 const items = [
   { to: '/products', label: 'Products', icon: ProductIcon },
@@ -38,7 +38,7 @@ export default function Sidebar({ onSignOut }: SidebarProps) {
           </Link>
         ))}
       </nav>
-      <button type="button" onClick={onSignOut} className="self-center rounded-md px-3 py-2 text-body-sm font-medium hover:bg-accent-muted md:mt-auto md:self-start">
+      <button type="button" onClick={onSignOut} className="self-center rounded-md px-3 py-2 text-body-sm font-medium hover:bg-accent-muted md:mt-auto">
         Sign out
       </button>
     </aside>

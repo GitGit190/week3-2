@@ -1,26 +1,27 @@
 import "./product.css"
 import { useCallback, useEffect, useRef, useState } from 'react'
-import api from '../../axios/axios'
-import EditIcon from '../../assets/edit.svg?react'
-import PlusIcon from '../../assets/plus.svg?react'
-import ProductIcon from '../../assets/product.svg?react'
-import SearchIcon from '../../assets/search.svg?react'
-import TrashIcon from '../../assets/trash.svg?react'
-import DeleteConfirmation from '../../components/DeleteConfirmation'
-import TableScrollFooter from '../../components/TableScrollFooter'
-import { tableScrollConfig } from '../../tableScrollConfig'
-import { useInfiniteTable } from '../../useInfiniteTable'
-import ProductDialog from '../../components/ProductDialog'
-import type { ProductAction } from '../../components/ProductDialog'
-import ProductFilters from '../../components/ProductFilters'
+import api from '@/axios/axios'
+import EditIcon from '@/assets/edit.svg?react'
+import FilterIcon from '@/assets/filter.svg?react'
+import PlusIcon from '@/assets/plus.svg?react'
+import ProductIcon from '@/assets/product.svg?react'
+import SearchIcon from '@/assets/search.svg?react'
+import TrashIcon from '@/assets/trash.svg?react'
+import DeleteConfirmation from '@/components/DeleteConfirmation'
+import TableScrollFooter from '@/components/TableScrollFooter'
+import { tableScrollConfig } from '@/tableScrollConfig'
+import { useInfiniteTable } from '@/useInfiniteTable'
+import ProductDialog from '@/components/ProductDialog'
+import type { ProductAction } from '@/components/ProductDialog'
+import ProductFilters from '@/components/ProductFilters'
 import ProductTableSkeleton from './ProductTableSkeleton'
-import RatingStars from '../../components/RatingStars'
-import { formatPrice } from '../../formatPrice'
+import RatingStars from '@/components/RatingStars'
+import { formatPrice } from '@/formatPrice'
 import { fetchProductPage } from './productCatalog'
 import type { ProductChanges, ProductIndexCache } from './productCatalog'
 import { defaultProductFilters } from './productFilters'
 import type { ProductFilterValues } from './productFilters'
-import type { DeleteProductResponse, Product, ProductInput, ProductRecord } from '../../type/product'
+import type { DeleteProductResponse, Product, ProductInput, ProductRecord } from '@/type/product'
 
 const storageKey = 'dummyjson-product-changes'
 
@@ -146,10 +147,21 @@ export default function Products() {
               <input type="search" className="field search-field" placeholder="Search for product…" value={search} onChange={(event) => changeSearch(event.target.value)} />
               <SearchIcon aria-hidden="true" focusable="false" className="search-icon" />
             </label>
-            <button type="button" className="button button-outline shrink-0" aria-expanded={filtersOpen} aria-controls="product-filters" onClick={() => setFiltersOpen(!filtersOpen)}>Filters</button>
+            <button
+              type="button"
+              className="button button-outline shrink-0 max-md:size-9 max-md:p-0"
+              aria-label="Filters"
+              aria-expanded={filtersOpen}
+              aria-controls="product-filters"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <FilterIcon aria-hidden="true" focusable="false" className="icon-small md:hidden" />
+              <span className="max-md:hidden">Filters</span>
+            </button>
           </div>
-          <button type="button" className="button button-primary shrink-0" aria-label="Add product" onClick={() => setAction({ kind: 'add' })}>
-            <PlusIcon aria-hidden="true" focusable="false" className="icon-small" /> Add <span className="max-md:hidden">product</span>
+          <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label="Add product" onClick={() => setAction({ kind: 'add' })}>
+            <PlusIcon aria-hidden="true" focusable="false" className="icon-small" />
+            <span className="max-md:hidden">Add product</span>
           </button>
         </div>
         <div id="product-filters" hidden={!filtersOpen} className="mt-3 max-h-[55dvh] overflow-y-auto">
@@ -231,7 +243,7 @@ export default function Products() {
         </table>
         {!loading && !error && visibleProducts.length === 0 && <p className="table-empty">No products found.</p>}
       </div>
-      <TableScrollFooter {...scroll} hasRows={visibleProducts.length > 0} label="products" animateLoadingDots />
+      <TableScrollFooter {...scroll} hasRows={visibleProducts.length > 0} label="products"/>
       {action?.kind === 'delete' ? (
         <DeleteConfirmation
           title="Delete product"

@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
-import { formatPrice } from '../formatPrice'
-import type { Cart, CartProductInput } from '../type/cart'
-import type { Product } from '../type/product'
+import { formatPrice } from '@/formatPrice'
+import type { Cart, CartProductInput } from '@/type/cart'
+import type { Product } from '@/type/product'
 
 export type CartOption = Pick<Product, 'id' | 'title'>
 

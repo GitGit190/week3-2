@@ -1,5 +1,5 @@
-import { productSortOptions } from '../pages/product/productFilters'
-import type { ProductFilterValues } from '../pages/product/productFilters'
+import { productSortOptions } from '@/pages/product/productFilters'
+import type { ProductFilterValues } from '@/pages/product/productFilters'
 
 interface Props {
   categories: string[]

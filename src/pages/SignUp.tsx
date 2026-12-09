@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
-import api, { apiError } from '../axios/axios'
-import type { SignupResponse } from '../type/auth'
+import api, { apiError } from '@/axios/axios'
+import type { SignupResponse } from '@/type/auth'
 
 const schema = z.object({
   fullName: z.string().trim().min(1, 'Enter your full name.'),

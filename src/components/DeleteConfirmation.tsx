@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { apiError } from '../axios/axios'
+import { apiError } from '@/axios/axios'
 import Modal from './Modal'
 
 interface Props {

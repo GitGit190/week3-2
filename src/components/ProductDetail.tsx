@@ -1,5 +1,5 @@
-import { formatPrice } from '../formatPrice'
-import type { ProductRecord } from '../type/product'
+import { formatPrice } from '@/formatPrice'
+import type { ProductRecord } from '@/type/product'
 import RatingStars from './RatingStars'
 import ReviewCard from './ReviewCard'
 

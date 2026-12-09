@@ -70,6 +70,12 @@ export type UserInput = Pick<User, 'firstName' | 'lastName' | 'age' | 'gender' |
 
 export type UserListItem = UserInput & Pick<User, 'id'> & Partial<Pick<User, 'image'>>
 
+export interface UserChanges {
+  added: UserListItem[]
+  updated: Record<number, UserListItem>
+  removed: number[]
+}
+
 export type UserProfile = UserListItem & Partial<Pick<User,
   'maidenName' | 'birthDate' | 'bloodGroup' | 'height' | 'weight' | 'eyeColor' | 'hair' | 'university' | 'bank'
 >>

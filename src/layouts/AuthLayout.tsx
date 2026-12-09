@@ -1,5 +1,5 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
-import woman from '../assets/woman 1.png'
+import woman from '@/assets/woman 1.png'
 
 export const sessionKey = 'dummyjson-session'
 

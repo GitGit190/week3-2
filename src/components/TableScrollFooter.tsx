@@ -9,10 +9,9 @@ interface Props {
   loading: boolean
   hasRows: boolean
   label: string
-  animateLoadingDots?: boolean
 }
 
-export default function TableScrollFooter({ loadMoreTarget, canLoadMore, loadMore, retry, error, loading, hasRows, label, animateLoadingDots = false }: Props) {
+export default function TableScrollFooter({ loadMoreTarget, canLoadMore, loadMore, retry, error, loading, hasRows, label }: Props) {
   return (
     <>
       {error && (
@@ -23,9 +22,8 @@ export default function TableScrollFooter({ loadMoreTarget, canLoadMore, loadMor
       )}
       {loading && hasRows && (
         <p role="status" className="py-4 text-center text-body-sm">
-          Loading more {label}{animateLoadingDots
-            ? <span aria-hidden="true" className="table-loading-dots">...</span>
-            : '…'}
+          Loading more {label}
+          <span aria-hidden="true" className="table-loading-dots">...</span>  
         </p>
       )}
       {canLoadMore && (

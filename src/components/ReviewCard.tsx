@@ -1,4 +1,4 @@
-import type { Review } from '../type/product'
+import type { Review } from '@/type/product'
 import RatingStars from './RatingStars'
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' })

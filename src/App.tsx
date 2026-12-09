@@ -34,7 +34,7 @@ const router = createBrowserRouter([
 
 export default function App() {
   return (
-    <Suspense fallback={<p role="status" className="p-6 text-body-sm">Loading page…</p>}>
+    <Suspense fallback={<div role="status" className="border border-brand rounded-full animate-spin"></div>}>
       <RouterProvider router={router} />
     </Suspense>
   )

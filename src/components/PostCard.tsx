@@ -1,14 +1,18 @@
-import UserIcon from '../assets/user.svg?react'
-import type { Post, PostAuthor } from '../type/post'
+import UserIcon from '@/assets/user.svg?react'
+import ThumbIcon from '@/assets/thumb.svg?react'
+import CommentsIcon from '@/assets/comments.svg?react'
+import EyeIcon from '@/assets/eye.svg?react'
+import type { Post } from '@/type/post'
+import { usePostAuthor } from '@/pages/post/usePostAuthor'
 import PostTags from './PostTags'
 
 interface Props {
   post: Post
-  author?: PostAuthor
   onOpen: () => void
 }
 
-export default function PostCard({ post, author, onOpen }: Props) {
+export default function PostCard({ post, onOpen }: Props) {
+  const author = usePostAuthor(post.userId)
   return (
     <article className="post-card">
       <header className="media-row">
@@ -34,16 +38,30 @@ export default function PostCard({ post, author, onOpen }: Props) {
       <footer className="post-card-footer">
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-caption tabular-nums">
           <div className="post-card-stat">
-            <dt className="text-text-muted">likes</dt><dd className="font-semibold">{post.reactions.likes.toLocaleString('en-US')}</dd>
+            <dt className="text-text-muted">
+              <span className="sr-only">Likes</span>
+              <ThumbIcon aria-hidden="true" className="size-4" />
+            </dt>
+            <dd className="font-semibold">{post.reactions.likes.toLocaleString('en-US')}</dd>
           </div>
           <div className="post-card-stat">
-            <dt className="text-text-muted">dislikes</dt><dd className="font-semibold">{post.reactions.dislikes.toLocaleString('en-US')}</dd>
+            <dt className="text-text-muted">
+              <span className="sr-only">Dislikes</span>
+              <ThumbIcon aria-hidden="true" className="size-4 -scale-y-100" />
+            </dt>
+            <dd className="font-semibold">{post.reactions.dislikes.toLocaleString('en-US')}</dd>
           </div>
           <div className="post-card-stat">
-            <dt className="text-text-muted">views</dt><dd className="font-semibold">{post.views.toLocaleString('en-US')}</dd>
+            <dt className="text-text-muted">
+              <span className="sr-only">Views</span>
+              <EyeIcon aria-hidden="true" className="size-4" />
+            </dt>
+            <dd className="font-semibold">{post.views.toLocaleString('en-US')}</dd>
           </div>
         </dl>
-        <button type="button" className="button button-outline" aria-label={'View comments for ' + post.title} onClick={onOpen}>View comments</button>
+        <button type="button" className="button button-outline" aria-label={'View comments for ' + post.title} title="View comments" onClick={onOpen}>
+          <CommentsIcon aria-hidden="true" className="size-4" />
+        </button>
       </footer>
     </article>
   )

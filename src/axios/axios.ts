@@ -9,6 +9,10 @@ export function apiError(error: unknown, fallback: string) {
   if (axios.isAxiosError<{ message?: string }>(error)) {
     return error.response?.data?.message || fallback
   }
+  if (typeof error === 'object' && error && 'status' in error
+    && 'message' in error && typeof error.message === 'string') {
+    return error.message || fallback
+  }
   return fallback
 }
 

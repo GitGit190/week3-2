@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { apiError } from '../axios/axios'
+import { apiError } from '@/axios/axios'
 import Modal from './Modal'
 import ProductDetail from './ProductDetail'
-import type { ProductInput, ProductRecord } from '../type/product'
+import type { ProductInput, ProductRecord } from '@/type/product'
 
 export type ProductAction =
   | { kind: 'add' }

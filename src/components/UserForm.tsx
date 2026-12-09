@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { apiError } from '../axios/axios'
-import type { UserInput, UserListItem } from '../type/user'
+import { apiError } from '@/axios/axios'
+import type { UserInput, UserListItem } from '@/type/user'
 import Modal from './Modal'
 
 const schema = z.object({
