@@ -24,3 +24,9 @@
     @apply flex gap-1.5;
   }
 }
+
+@layer utilities {
+  :root[data-theme='dark'] .text-accent-muted {
+    color: var(--color-text-muted);
+  }
+}

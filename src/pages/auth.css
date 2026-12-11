@@ -29,3 +29,13 @@
     color: var(--color-brand);
   }
 }
+
+@layer utilities {
+  :root[data-theme='dark'] aside > .from-brand\/30 {
+    background-image: linear-gradient(to bottom, var(--color-photo-scrim), transparent 75%);
+  }
+
+  :root[data-theme='dark'] aside:has(> .from-brand\/30) > .text-accent {
+    color: var(--color-photo-text);
+  }
+}

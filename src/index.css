@@ -14,6 +14,7 @@
   --color-surface-soft: #f4f4f7;
   --color-surface-muted: #f2f2f6;
   --color-surface-hover: #fafafa;
+  --color-error: var(--color-red-700);
 
   --text-caption: 0.75rem;
   --text-body-sm: 0.875rem;
@@ -25,6 +26,29 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-brand: #f5f5f7;
+    --color-brand-muted: #d2d3d9;
+    --color-accent: #1d1e22;
+    --color-accent-muted: #35373e;
+    --color-text-primary: #eeeef1;
+    --color-text-muted: #b2b3bd;
+    --color-divider: #42444d;
+    --color-surface-soft: #26272d;
+    --color-surface-muted: #141519;
+    --color-surface-hover: #2d2f36;
+    --color-error: #fca5a5;
+    --color-dialog-scrim: rgb(0 0 0 / 70%);
+    --color-photo-scrim: rgb(0 0 0 / 58%);
+    --color-photo-text: #ffffff;
+  }
+
   body {
     @apply bg-accent text-text-primary antialiased;
   }
@@ -44,6 +68,11 @@
     font-family: inherit;
   }
 
+  :root[data-theme='dark'] .app-theme {
+    color-scheme: inherit;
+    color: var(--color-text-primary);
+  }
+
   .app-input {
     height: auto;
     box-shadow: none;
@@ -56,6 +85,14 @@
 
   .app-input input::placeholder {
     color: var(--color-text-muted);
+  }
+
+  :root[data-theme='dark'] .app-input {
+    color: var(--color-text-primary);
+    --gray-a11: var(--color-text-muted);
+    --focus-a2: color-mix(in oklab, var(--color-brand) 8%, transparent);
+    --text-field-selection-color: var(--color-accent-muted);
+    --text-field-focus-color: var(--color-brand-muted);
   }
 
   .app-input:has(input:focus-visible) {
@@ -171,11 +208,13 @@
   }
 
   .form-field-error {
-    @apply text-caption text-red-700;
+    @apply text-caption;
+    color: var(--color-error);
   }
 
   .form-error {
-    @apply text-body-sm text-red-700;
+    @apply text-body-sm;
+    color: var(--color-error);
   }
 
   .form-actions {
@@ -232,5 +271,23 @@
 
   .skeleton-delete-action {
     @apply h-9 w-[90px] rounded-md bg-accent-muted max-lg:w-8;
+  }
+}
+
+@layer utilities {
+  :root[data-theme='dark'] .app-theme > .bg-brand-muted {
+    background-color: var(--color-surface-muted);
+  }
+
+  :root[data-theme='dark'] .bg-brand\/55 {
+    background-color: var(--color-dialog-scrim);
+  }
+
+  :root[data-theme='dark'] .shadow-brand\/25 {
+    --tw-shadow-color: var(--color-dialog-scrim);
+  }
+
+  :root[data-theme='dark'] .text-red-700 {
+    color: var(--color-error);
   }
 }
