@@ -17,9 +17,8 @@
     "label": "Cài đặt",
     "appearance": "Giao diện",
     "theme": {
-      "system": "Theo hệ thống",
-      "light": "Sáng",
-      "dark": "Tối"
+      "switchToLight": "Chuyển sang giao diện sáng",
+      "switchToDark": "Chuyển sang giao diện tối"
     }
   },
   "actions": {

@@ -17,9 +17,8 @@
     "label": "Settings",
     "appearance": "Appearance",
     "theme": {
-      "system": "System",
-      "light": "Light",
-      "dark": "Dark"
+      "switchToLight": "Switch to light mode",
+      "switchToDark": "Switch to dark mode"
     }
   },
   "actions": {

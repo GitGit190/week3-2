@@ -1,5 +1,4 @@
-export const themePreferences = ['system', 'light', 'dark'] as const
-type ThemePreference = typeof themePreferences[number]
+type ThemePreference = 'system' | 'light' | 'dark'
 
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
 const storageKey = 'theme'
@@ -12,19 +11,19 @@ try {
   // The theme still works in this session if browser storage is unavailable.
 }
 
-function applyTheme() {
+function resolveTheme() {
   const systemMode = systemTheme.matches ? 'dark' : 'light'
-  document.documentElement.dataset.theme = themePreference === 'system' ? systemMode : themePreference
+  return themePreference === 'system' ? systemMode : themePreference
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = resolveTheme()
 }
 
 applyTheme()
 systemTheme.addEventListener('change', applyTheme)
 
-export function getThemePreference() {
-  return themePreference
-}
-
-export function setThemePreference(preference: ThemePreference) {
+function setThemePreference(preference: ThemePreference) {
   themePreference = preference
   applyTheme()
 
@@ -34,4 +33,8 @@ export function setThemePreference(preference: ThemePreference) {
   } catch {
     // Keep the chosen theme active when persistence is unavailable.
   }
+}
+
+export function toggleTheme() {
+  setThemePreference(resolveTheme() === 'dark' ? 'light' : 'dark')
 }
