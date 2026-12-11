@@ -1,0 +1,34 @@
+{
+  "feed": {
+    "title": "Posts",
+    "search": "Search posts",
+    "searchPlaceholder": "Search posts…",
+    "loadingMore": "Loading more posts…",
+    "loading": "Loading posts…",
+    "empty": "No posts found.",
+    "end": "You’re all caught up."
+  },
+  "errors": {
+    "load": "Could not load posts.",
+    "loadMore": "Could not load more posts.",
+    "comments": "Could not load comments."
+  },
+  "metrics": {
+    "likes": "Likes",
+    "dislikes": "Dislikes",
+    "views": "Views"
+  },
+  "author": {
+    "unknown": "User #{{id}}"
+  },
+  "comments": {
+    "open": "View comments",
+    "openLabel": "View comments for {{title}}",
+    "title": "Comments",
+    "loading": "Loading comments…",
+    "retry": "Retry comments",
+    "empty": "No comments yet.",
+    "likeCount_one": "{{total}} like",
+    "likeCount_other": "{{total}} likes"
+  }
+}

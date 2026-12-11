@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next'
 import "./product.css"
 import { useCallback, useEffect, useRef, useState } from 'react'
 import api from '@/axios/axios'
@@ -19,7 +20,7 @@ import type { ProductAction } from '@/components/ProductDialog'
 import ProductFilters from '@/components/ProductFilters'
 import ProductTableSkeleton from './ProductTableSkeleton'
 import RatingStars from '@/components/RatingStars'
-import { formatPrice } from '@/formatPrice'
+import { useFormatters } from '@/i18n/formatters'
 import { fetchProductPage } from './productCatalog'
 import type { ProductChanges, ProductIndexCache } from './productCatalog'
 import { defaultProductFilters } from './productFilters'
@@ -44,6 +45,8 @@ function markModified(product: ProductRecord): ProductRecord {
 }
 
 export default function Products() {
+  const { t } = useTranslation(['products', 'common'])
+  const { formatPrice, formatNumber } = useFormatters()
   const layoutRef = useRef<HTMLElement>(null)
   const index = useRef<ProductIndexCache['current']>(null)
   const [apiCategories, setApiCategories] = useState<string[]>([])
@@ -60,7 +63,7 @@ export default function Products() {
     const controller = new AbortController()
     api.get<string[]>('/products/category-list', { signal: controller.signal })
       .then(({ data }) => { if (!controller.signal.aborted) setApiCategories(data) })
-      .catch(() => { if (!controller.signal.aborted) setCategoryError('Could not load categories.') })
+      .catch(() => { if (!controller.signal.aborted) setCategoryError('errors.categories') })
     return () => controller.abort()
   }, [categoryAttempt])
 
@@ -72,7 +75,6 @@ export default function Products() {
   const scroll = useInfiniteTable(fetchBatch, tableScrollConfig.products, {
     searching: !!query,
     paused: action !== null,
-    errorMessage: 'Could not load products. Please try again.',
   })
   const { rows: visibleProducts, loading, error } = scroll
   const { listRef, virtualizer, scrollToStartIfPastList } =
@@ -119,7 +121,7 @@ export default function Products() {
       persist({ ...changes, added: [markModified({ ...input, ...data, id }), ...changes.added] })
       setSearch('')
       setFilters(defaultProductFilters)
-      setStatus('Product added.')
+      setStatus('status.added')
     } else if (action?.kind === 'edit') {
       const original = action.product
       if (original.id < 0) {
@@ -130,7 +132,7 @@ export default function Products() {
         const updated = { ...changes.updated, [original.id]: markModified({ ...original, ...input, ...data, id: original.id, meta: original.meta }) }
         persist({ ...changes, updated })
       }
-      setStatus('Product updated.')
+      setStatus('status.updated')
     }
   }
 
@@ -143,59 +145,59 @@ export default function Products() {
       await api.delete<DeleteProductResponse>('/products/' + id)
       persist({ ...changes, removed: [...changes.removed, id] })
     }
-    setStatus('Product deleted.')
+    setStatus('status.deleted')
   }
 
   return (
     <section ref={layoutRef} className="table-panel">
-      <h1 className="page-heading">Product list</h1>
+      <h1 className="page-heading">{t('list.heading')}</h1>
       <div className="sticky top-0 z-10 -mx-4 mt-1 bg-accent px-4 py-2 sm:-mx-7 sm:px-7">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <label className="relative block min-w-0 flex-1 sm:w-64 lg:w-72">
-              <span className="sr-only">Search products</span>
-              <Input type="search" className="search-field" placeholder="Search for product…" value={search} onChange={(event) => changeSearch(event.target.value)} />
+              <span className="sr-only">{t('list.searchLabel')}</span>
+              <Input type="search" className="search-field" placeholder={t('list.searchPlaceholder')} value={search} onChange={(event) => changeSearch(event.target.value)} />
               <SearchIcon aria-hidden="true" focusable="false" className="search-icon" />
             </label>
             <button
               type="button"
               className="button button-outline shrink-0 max-md:size-9 max-md:p-0"
-              aria-label="Filters"
+              aria-label={t('filters.heading')}
               aria-expanded={filtersOpen}
               aria-controls="product-filters"
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
               <FilterIcon aria-hidden="true" focusable="false" className="icon-small md:hidden" />
-              <span className="max-md:hidden">Filters</span>
+              <span className="max-md:hidden">{t('filters.heading')}</span>
             </button>
           </div>
-          <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label="Add product" onClick={() => setAction({ kind: 'add' })}>
+          <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label={t('actions.add')} onClick={() => setAction({ kind: 'add' })}>
             <PlusIcon aria-hidden="true" focusable="false" className="icon-small" />
-            <span className="max-md:hidden">Add product</span>
+            <span className="max-md:hidden">{t('actions.add')}</span>
           </button>
         </div>
         <div id="product-filters" hidden={!filtersOpen} className="mt-3 max-h-[55dvh] overflow-y-auto">
           {categoryError && (
             <div className="mb-3 flex flex-wrap items-center gap-3 text-body-sm">
-              <span role="alert">{categoryError}</span>
-              <button type="button" className="button button-outline" onClick={retryCategories}>Retry</button>
+              <span role="alert">{t(categoryError)}</span>
+              <button type="button" className="button button-outline" onClick={retryCategories}>{t('common:actions.retry')}</button>
             </div>
           )}
           <ProductFilters categories={categories} filters={filters} onChange={changeFilters} onReset={() => { setSearch(''); changeFilters(defaultProductFilters) }} />
         </div>
       </div>
-      <p role="status" className="sr-only">{status}</p>
-      {initialLoading && <p role="status" className="sr-only">Loading products…</p>}
+      <p role="status" className="sr-only">{status && t(status)}</p>
+      {initialLoading && <p role="status" className="sr-only">{t('list.loading')}</p>}
       <div className="table-scroll">
         <table aria-busy={loading} className="responsive-table virtual-table">
           <thead className="table-header">
             <tr>
-              <th scope="col" className="table-heading px-2 lg:w-[30%]">Product</th>
-              <th scope="col" className="table-secondary table-heading lg:w-[18%]">Category</th>
-              <th scope="col" className="table-secondary table-heading lg:w-[17%]">Brand</th>
-              <th scope="col" className="table-secondary table-heading lg:w-[11%]">Price</th>
-              <th scope="col" className="table-secondary table-heading whitespace-nowrap lg:w-[9%]">In Stock</th>
-              <th scope="col" className="table-heading text-right max-lg:w-20 max-md:w-10">Actions</th>
+              <th scope="col" className="table-heading px-2 lg:w-[30%]">{t('fields.product')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[18%]">{t('fields.category')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[17%]">{t('fields.brand')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[11%]">{t('fields.price')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[9%]">{t('fields.stock')}</th>
+              <th scope="col" className="table-heading text-end max-lg:w-20 max-md:w-10">{t('list.actions')}</th>
             </tr>
           </thead>
           <VirtualTableBody
@@ -215,52 +217,52 @@ export default function Products() {
                       {product.rating != null && (
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="hidden sm:inline-flex"><RatingStars rating={product.rating} /></span>
-                          <span className="sm:hidden" aria-label={`${product.rating} out of 5 stars`}>{product.rating}/5</span>
-                          <span className="muted-caption">{product.reviews?.length ?? 0} reviews</span>
+                          <span className="sm:hidden" aria-label={t('common:labels.rating', { rating: formatNumber(product.rating), max: formatNumber(5) })}>{formatNumber(product.rating)}/5</span>
+                          <span className="muted-caption">{t('reviews.count', { count: product.reviews?.length ?? 0, total: formatNumber(product.reviews?.length ?? 0) })}</span>
                         </span>
                       )}
                     </span>
                   </button>
                   <dl className="table-mobile-details">
                     <div className="min-w-0">
-                      <dt className="text-text-muted">Category</dt>
+                      <dt className="text-text-muted">{t('fields.category')}</dt>
                       <dd className="capitalize wrap-anywhere">{product.category.replaceAll('-', ' ')}</dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-text-muted">Brand</dt>
+                      <dt className="text-text-muted">{t('fields.brand')}</dt>
                       <dd className="wrap-anywhere">{product.brand || '—'}</dd>
                     </div>
                     <div>
-                      <dt className="text-text-muted">Price</dt>
+                      <dt className="text-text-muted">{t('fields.price')}</dt>
                       <dd>{formatPrice(product.price)}</dd>
                     </div>
                     <div>
-                      <dt className="text-text-muted">In Stock</dt>
-                      <dd>{product.stock}</dd>
+                      <dt className="text-text-muted">{t('fields.stock')}</dt>
+                      <dd>{formatNumber(product.stock)}</dd>
                     </div>
                   </dl>
                 </th>
                 <td className="table-secondary capitalize wrap-anywhere">{product.category.replaceAll('-', ' ')}</td>
                 <td className="table-secondary wrap-anywhere">{product.brand || '—'}</td>
                 <td className="table-secondary whitespace-nowrap">{formatPrice(product.price)}</td>
-                <td className="table-secondary">{product.stock}</td>
+                <td className="table-secondary">{formatNumber(product.stock)}</td>
                 <td className="product-table-actions">
                   <div className="table-action-buttons">
-                    <button className="button table-action-filled table-action-compact" onClick={() => setAction({ kind: 'edit', product })} aria-label={'Edit ' + product.title}><EditIcon aria-hidden="true" focusable="false" className="icon-small" /><span className="max-lg:hidden">Edit</span></button>
-                    <button className="button button-outline table-action-compact" onClick={() => setAction({ kind: 'delete', product })} aria-label={'Delete ' + product.title}><TrashIcon aria-hidden="true" focusable="false" className="icon-small" /><span className="max-lg:hidden">Delete</span></button>
+                    <button className="button table-action-filled table-action-compact" onClick={() => setAction({ kind: 'edit', product })} aria-label={t('actions.editLabel', { title: product.title })}><EditIcon aria-hidden="true" focusable="false" className="icon-small" /><span className="max-lg:hidden">{t('common:actions.edit')}</span></button>
+                    <button className="button button-outline table-action-compact" onClick={() => setAction({ kind: 'delete', product })} aria-label={t('actions.deleteLabel', { title: product.title })}><TrashIcon aria-hidden="true" focusable="false" className="icon-small" /><span className="max-lg:hidden">{t('common:actions.delete')}</span></button>
                   </div>
                 </td>
               </>
             )}
           />
         </table>
-        {!loading && !error && visibleProducts.length === 0 && <p className="table-empty">No products found.</p>}
+        {!loading && !error && visibleProducts.length === 0 && <p className="table-empty">{t('list.empty')}</p>}
       </div>
-      <TableScrollFooter {...scroll} hasRows={visibleProducts.length > 0} label="products"/>
+      <TableScrollFooter {...scroll} hasRows={visibleProducts.length > 0} error={error ? t('errors.load') : ''} loadingMore={t('list.loadingMore')} loadMoreLabel={t('list.loadMore')} />
       {action?.kind === 'delete' ? (
         <DeleteConfirmation
-          title="Delete product"
-          message={<>Delete <strong>{action.product.title}</strong> from the product list?</>}
+          title={t('actions.delete')}
+          message={<Trans ns="products" i18nKey="actions.deleteConfirm" values={{ title: action.product.title }} />}
           onClose={() => setAction(null)}
           onConfirm={deleteProduct}
         />

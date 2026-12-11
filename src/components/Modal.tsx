@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function Modal({ title, children, onClose, wide = false, busy = false }: Props) {
+  const { t } = useTranslation('common')
   const [opener] = useState(() => document.activeElement)
 
   return (
@@ -32,7 +34,7 @@ export default function Modal({ title, children, onClose, wide = false, busy = f
         >
           <div className="relative z-10 flex shrink-0 items-start justify-between gap-4 px-6 pt-6 pb-5">
             <Dialog.Title className="text-h2 font-semibold">{title}</Dialog.Title>
-            <Dialog.Close type="button" className="button button-outline shrink-0 shadow-md shadow-brand/25" aria-label="Close dialog" disabled={busy}>
+            <Dialog.Close type="button" className="button button-outline shrink-0 shadow-md shadow-brand/25" aria-label={t('actions.closeDialog')} disabled={busy}>
               <CloseIcon aria-hidden="true" focusable="false" className="icon-small" />
             </Dialog.Close>
           </div>

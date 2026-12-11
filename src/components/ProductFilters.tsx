@@ -1,16 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { productSortOptions } from '@/pages/product/productFilters'
 import type { ProductFilterValues } from '@/pages/product/productFilters'
 import SelectField from './SelectField'
-
-const sortOptions = [
-  { value: '', label: 'Default order' },
-  ...Object.entries(productSortOptions).map(([value, [label]]) => ({ value, label })),
-]
-
-const orderOptions = [
-  { value: 'asc', label: 'Ascending' },
-  { value: 'desc', label: 'Descending' },
-]
 
 interface Props {
   categories: string[]
@@ -20,14 +11,23 @@ interface Props {
 }
 
 export default function ProductFilters({ categories, filters, onChange, onReset }: Props) {
+  const { t } = useTranslation('products')
+  const sortOptions = [
+    { value: '', label: t('filters.defaultOrder') },
+    ...Object.keys(productSortOptions).map(value => ({ value, label: t('fields.' + value) })),
+  ]
+  const orderOptions = [
+    { value: 'asc', label: t('filters.ascending') },
+    { value: 'desc', label: t('filters.descending') },
+  ]
   return (
     <div className="grid gap-3 rounded-lg border border-divider bg-surface-hover p-4 sm:grid-cols-2 lg:grid-cols-3">
       <div className="product-filter-field">
-        <label htmlFor="products-filter-category">Category</label>
+        <label htmlFor="products-filter-category">{t('fields.category')}</label>
         <SelectField
           id="products-filter-category"
           value={filters.category}
-          options={[{ value: '', label: 'All categories' }, ...categories.map(value => ({
+          options={[{ value: '', label: t('filters.allCategories') }, ...categories.map(value => ({
             value,
             label: value.replaceAll('-', ' ').replace(/\b\w/g, letter => letter.toUpperCase()),
           }))]}
@@ -35,15 +35,15 @@ export default function ProductFilters({ categories, filters, onChange, onReset 
         />
       </div>
       <div className="product-filter-field">
-        <label htmlFor="products-filter-modified-from">Modified from (UTC)</label>
+        <label htmlFor="products-filter-modified-from">{t('filters.from')}</label>
         <input id="products-filter-modified-from" type="datetime-local" step="0.001" className="field min-w-0" value={filters.modifiedAfter} max={filters.modifiedBefore || undefined} onChange={(event) => onChange({ ...filters, modifiedAfter: event.target.value })} />
       </div>
       <div className="product-filter-field">
-        <label htmlFor="products-filter-modified-through">Modified through (UTC)</label>
+        <label htmlFor="products-filter-modified-through">{t('filters.through')}</label>
         <input id="products-filter-modified-through" type="datetime-local" step="0.001" className="field min-w-0" value={filters.modifiedBefore} min={filters.modifiedAfter || undefined} onChange={(event) => onChange({ ...filters, modifiedBefore: event.target.value })} />
       </div>
       <div className="product-filter-field">
-        <label htmlFor="products-filter-sort-by">Sort by</label>
+        <label htmlFor="products-filter-sort-by">{t('filters.sortBy')}</label>
         <SelectField
           id="products-filter-sort-by"
           value={filters.sortBy}
@@ -52,7 +52,7 @@ export default function ProductFilters({ categories, filters, onChange, onReset 
         />
       </div>
       <div className="product-filter-field">
-        <label htmlFor="products-filter-sort-order">Sort order</label>
+        <label htmlFor="products-filter-sort-order">{t('filters.sortOrder')}</label>
         <SelectField
           id="products-filter-sort-order"
           disabled={!filters.sortBy}
@@ -62,7 +62,7 @@ export default function ProductFilters({ categories, filters, onChange, onReset 
         />
       </div>
       <div className="sm:col-span-2 lg:col-span-3">
-        <button type="button" className="button button-outline" onClick={onReset}>Reset filters</button>
+        <button type="button" className="button button-outline" onClick={onReset}>{t('filters.reset')}</button>
       </div>
     </div>
   )

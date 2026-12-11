@@ -1,0 +1,33 @@
+{
+  "feed": {
+    "title": "Bài viết",
+    "search": "Tìm bài viết",
+    "searchPlaceholder": "Tìm bài viết…",
+    "loadingMore": "Đang tải thêm bài viết…",
+    "loading": "Đang tải bài viết…",
+    "empty": "Không tìm thấy bài viết.",
+    "end": "Bạn đã xem hết bài viết."
+  },
+  "errors": {
+    "load": "Không thể tải bài viết.",
+    "loadMore": "Không thể tải thêm bài viết.",
+    "comments": "Không thể tải bình luận."
+  },
+  "metrics": {
+    "likes": "Lượt thích",
+    "dislikes": "Lượt không thích",
+    "views": "Lượt xem"
+  },
+  "author": {
+    "unknown": "Người dùng #{{id}}"
+  },
+  "comments": {
+    "open": "Xem bình luận",
+    "openLabel": "Xem bình luận về {{title}}",
+    "title": "Bình luận",
+    "loading": "Đang tải bình luận…",
+    "retry": "Tải lại bình luận",
+    "empty": "Chưa có bình luận.",
+    "likeCount_other": "{{total}} lượt thích"
+  }
+}

@@ -1,27 +1,27 @@
+import { useTranslation } from 'react-i18next'
 import { useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { apiError } from '@/axios/axios'
 import type { UserInput, UserTableRow } from '@/type/user'
 import Modal from './Modal'
 import Input from './Input'
 import SelectField from './SelectField'
 
 const roleOptions = [
-  { value: 'user', label: 'User' },
-  { value: 'moderator', label: 'Moderator' },
-  { value: 'admin', label: 'Admin' },
+  { value: 'user', labelKey: 'roles.user' },
+  { value: 'moderator', labelKey: 'roles.moderator' },
+  { value: 'admin', labelKey: 'roles.admin' },
 ]
 
 const schema = z.object({
-  firstName: z.string().trim().min(1, 'Enter a first name.'),
-  lastName: z.string().trim().min(1, 'Enter a last name.'),
-  email: z.string().trim().pipe(z.email('Enter a valid email.')),
-  username: z.string().trim().min(1, 'Enter a username.'),
-  phone: z.string().trim().min(1, 'Enter a phone number.'),
-  age: z.number('Enter an age.').int('Enter a whole number.').min(0, 'Enter a non-negative age.'),
-  gender: z.string().trim().min(1, 'Enter a gender.'),
-  role: z.enum(['user', 'moderator', 'admin']),
+  firstName: z.string().trim().min(1, 'validation.firstName'),
+  lastName: z.string().trim().min(1, 'validation.lastName'),
+  email: z.string().trim().pipe(z.email('validation.email')),
+  username: z.string().trim().min(1, 'validation.username'),
+  phone: z.string().trim().min(1, 'validation.phone'),
+  age: z.number('validation.age').int('common:validation.wholeNumber').min(0, 'validation.ageRange'),
+  gender: z.string().trim().min(1, 'validation.gender'),
+  role: z.enum(['user', 'moderator', 'admin'], 'validation.role'),
   street: z.string().trim(),
   city: z.string().trim(),
   state: z.string().trim(),
@@ -34,22 +34,22 @@ const schema = z.object({
 type Fields = z.infer<typeof schema>
 
 const fields = [
-  { name: 'firstName', label: 'First name' },
-  { name: 'lastName', label: 'Last name' },
-  { name: 'email', label: 'Email', type: 'email' },
-  { name: 'username', label: 'Username' },
-  { name: 'phone', label: 'Phone', type: 'tel' },
-  { name: 'age', label: 'Age', type: 'number' },
-  { name: 'gender', label: 'Gender' },
-  { name: 'role', label: 'Role' },
-  { name: 'street', label: 'Street address' },
-  { name: 'city', label: 'City' },
-  { name: 'state', label: 'State' },
-  { name: 'country', label: 'Country' },
-  { name: 'company', label: 'Company name' },
-  { name: 'jobTitle', label: 'Job title' },
-  { name: 'department', label: 'Department' },
-] as const satisfies readonly { name: keyof Fields; label: string; type?: string }[]
+  { name: 'firstName', labelKey: 'fields.firstName' },
+  { name: 'lastName', labelKey: 'fields.lastName' },
+  { name: 'email', labelKey: 'fields.email', type: 'email' },
+  { name: 'username', labelKey: 'fields.username' },
+  { name: 'phone', labelKey: 'fields.phone', type: 'tel' },
+  { name: 'age', labelKey: 'fields.age', type: 'number' },
+  { name: 'gender', labelKey: 'fields.gender' },
+  { name: 'role', labelKey: 'fields.role' },
+  { name: 'street', labelKey: 'fields.street' },
+  { name: 'city', labelKey: 'fields.city' },
+  { name: 'state', labelKey: 'fields.state' },
+  { name: 'country', labelKey: 'fields.country' },
+  { name: 'company', labelKey: 'fields.companyName' },
+  { name: 'jobTitle', labelKey: 'fields.jobTitle' },
+  { name: 'department', labelKey: 'fields.department' },
+] as const satisfies readonly { name: keyof Fields; labelKey: string; type?: string }[]
 
 interface Props {
   user?: UserTableRow
@@ -58,6 +58,7 @@ interface Props {
 }
 
 export default function UserForm({ user, onSave, onClose }: Props) {
+  const { t } = useTranslation(['users', 'common'])
   const roleId = useId()
   const [error, setError] = useState('')
   const { control, register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<Fields>({
@@ -87,18 +88,18 @@ export default function UserForm({ user, onSave, onClose }: Props) {
         company: { ...user?.company, name: company, title: jobTitle, department },
       })
       onClose()
-    } catch (error) {
-      setError(apiError(error, 'Could not save the user. Please try again.'))
+    } catch {
+      setError('errors.save')
     }
   }
 
   return (
-    <Modal title={user ? 'Edit user' : 'Add user'} onClose={onClose} busy={isSubmitting}>
+    <Modal title={user ? t('actions.edit') : t('actions.add')} onClose={onClose} busy={isSubmitting}>
       <form noValidate onSubmit={handleSubmit(save)} className="space-y-4">
         <fieldset disabled={isSubmitting} className="grid gap-3 sm:grid-cols-2">
           {fields.map((field) => (
             <label key={field.name} htmlFor={field.name === 'role' ? roleId : undefined} className="grid gap-1.5 text-body-sm">
-              <span>{field.label}</span>
+              <span>{t(field.labelKey)}</span>
               {field.name === 'role' ? (
                 <Controller
                   name="role"
@@ -107,7 +108,7 @@ export default function UserForm({ user, onSave, onClose }: Props) {
                     <SelectField
                       id={roleId}
                       value={value}
-                      options={roleOptions}
+                      options={roleOptions.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
                       onValueChange={onChange}
                       onBlur={onBlur}
                       triggerRef={ref}
@@ -130,14 +131,14 @@ export default function UserForm({ user, onSave, onClose }: Props) {
                   {...register(field.name)}
                 />
               )}
-              {errors[field.name] && <span role="alert" className="form-field-error">{errors[field.name]?.message}</span>}
+              {errors[field.name] && <span role="alert" className="form-field-error">{t(errors[field.name]?.message ?? '')}</span>}
             </label>
           ))}
         </fieldset>
-        {error && <p role="alert" className="form-error">{error}</p>}
+        {error && <p role="alert" className="form-error">{t(error)}</p>}
         <div className="form-actions">
-          <button type="button" className="button button-outline" disabled={isSubmitting} onClick={onClose}>Cancel</button>
-          <button className="button button-primary" disabled={isSubmitting}>{isSubmitting ? 'Saving…' : 'Save user'}</button>
+          <button type="button" className="button button-outline" disabled={isSubmitting} onClick={onClose}>{t('common:actions.cancel')}</button>
+          <button className="button button-primary" disabled={isSubmitting}>{isSubmitting ? t('common:actions.saving') : t('actions.save')}</button>
         </div>
       </form>
     </Modal>

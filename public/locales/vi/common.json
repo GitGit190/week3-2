@@ -1,0 +1,37 @@
+{
+  "navigation": {
+    "products": "Sản phẩm",
+    "users": "Người dùng",
+    "posts": "Bài viết",
+    "home": "Trang chủ sản phẩm",
+    "label": "Điều hướng chính",
+    "signOut": "Đăng xuất"
+  },
+  "app": {
+    "title": "Quản lý sản phẩm",
+    "language": "Ngôn ngữ",
+    "loading": "Đang tải…",
+    "languageLoadFailed": "Không thể tải một số bản dịch."
+  },
+  "actions": {
+    "cancel": "Hủy",
+    "retry": "Thử lại",
+    "loadMore": "Tải thêm",
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "deleting": "Đang xóa…",
+    "saving": "Đang lưu…",
+    "closeDialog": "Đóng hộp thoại"
+  },
+  "errors": {
+    "delete": "Không thể xóa. Vui lòng thử lại."
+  },
+  "validation": {
+    "wholeNumber": "Hãy nhập số nguyên."
+  },
+  "labels": {
+    "tags": "Thẻ",
+    "rating": "{{rating}} trên {{max}} sao",
+    "unavailable": "—"
+  }
+}

@@ -1,14 +1,18 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useState } from 'react'
+import { useFormatters } from '@/i18n/formatters'
 import ThumbIcon from '@/assets/thumb.svg?react'
 import CommentsIcon from '@/assets/comments.svg?react'
 import EyeIcon from '@/assets/eye.svg?react'
 import UserIcon from '@/assets/user.svg?react'
-import api, { apiError } from '@/axios/axios'
+import api from '@/axios/axios'
 import type { Post, PostComment, PostCommentsResponse } from '@/type/post'
 import { usePostAuthor } from '@/pages/post/usePostAuthor'
 import PostTags from './PostTags'
 
 export default function PostDetail({ post }: { post: Post }) {
+  const { t } = useTranslation('posts')
+  const { formatNumber } = useFormatters()
   const author = usePostAuthor(post.userId)
   const commentsHeading = useId()
   const [comments, setComments] = useState<PostComment[]>()
@@ -21,8 +25,8 @@ export default function PostDetail({ post }: { post: Post }) {
       .then(({ data }) => {
         if (!controller.signal.aborted) setComments(data.comments)
       })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setError(apiError(error, 'Could not load comments.'))
+      .catch(() => {
+        if (!controller.signal.aborted) setError('errors.comments')
       })
     return () => controller.abort()
   }, [post.id, attempt])
@@ -38,49 +42,49 @@ export default function PostDetail({ post }: { post: Post }) {
               <UserIcon aria-hidden="true" className="size-4" />
             </span>
           )}
-          <p className="muted-body-text min-w-0 wrap-anywhere">{author ? `${author.firstName} ${author.lastName} · @${author.username}` : `User #${post.userId}`}</p>
+          <p className="muted-body-text min-w-0 wrap-anywhere">{author ? `${author.firstName} ${author.lastName} · @${author.username}` : t('author.unknown', { id: post.userId })}</p>
         </div>
         <p className="text-body leading-relaxed whitespace-pre-wrap wrap-anywhere">{post.body}</p>
         {post.tags.length > 0 && <PostTags tags={post.tags} />}
         <dl className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm">
           <div className="post-detail-stat items-center">
             <dt className="text-text-muted">
-              <span className="sr-only">Views</span>
+              <span className="sr-only">{t('metrics.views')}</span>
               <EyeIcon aria-hidden="true" className="size-4" />
             </dt>
-            <dd className="font-medium">{post.views.toLocaleString('en-US')}</dd>
+            <dd className="font-medium">{formatNumber(post.views)}</dd>
           </div>
           <div className="post-detail-stat items-center">
             <dt className="text-text-muted">
-              <span className="sr-only">Likes</span>
+              <span className="sr-only">{t('metrics.likes')}</span>
               <ThumbIcon aria-hidden="true" className="size-4" />
             </dt>
-            <dd className="font-medium">{post.reactions.likes.toLocaleString('en-US')}</dd>
+            <dd className="font-medium">{formatNumber(post.reactions.likes)}</dd>
           </div>
           <div className="post-detail-stat items-center">
             <dt className="text-text-muted">
-              <span className="sr-only">Dislikes</span>
+              <span className="sr-only">{t('metrics.dislikes')}</span>
               <ThumbIcon aria-hidden="true" className="size-4 -scale-y-100" />
             </dt>
-            <dd className="font-medium">{post.reactions.dislikes.toLocaleString('en-US')}</dd>
+            <dd className="font-medium">{formatNumber(post.reactions.dislikes)}</dd>
           </div>
         </dl>
       </div>
 
       <section aria-labelledby={commentsHeading} className="space-y-3 border-t border-divider pt-4">
         <h3 id={commentsHeading} className="detail-heading flex items-center gap-2">
-          <span className="sr-only">Comments</span>
+          <span className="sr-only">{t('comments.title')}</span>
           <CommentsIcon aria-hidden="true" className="size-5" />
-          {comments && <span>{comments.length.toLocaleString('en-US')}</span>}
+          {comments && <span>{formatNumber(comments.length)}</span>}
         </h3>
-        {!comments && !error && <p role="status" className="muted-body-text">Loading comments…</p>}
+        {!comments && !error && <p role="status" className="muted-body-text">{t('comments.loading')}</p>}
         {error && (
           <div className="feedback-row">
-            <p role="alert">{error}</p>
-            <button type="button" className="button button-outline" onClick={() => { setError(''); setAttempt(attempt + 1) }}>Retry comments</button>
+            <p role="alert">{t(error)}</p>
+            <button type="button" className="button button-outline" onClick={() => { setError(''); setAttempt(attempt + 1) }}>{t('comments.retry')}</button>
           </div>
         )}
-        {comments?.length === 0 && <p className="muted-body-text">No comments yet.</p>}
+        {comments?.length === 0 && <p className="muted-body-text">{t('comments.empty')}</p>}
         {!!comments?.length && (
           <ul className="space-y-3">
             {comments.map((comment) => (
@@ -92,8 +96,8 @@ export default function PostDetail({ post }: { post: Post }) {
                   </div>
                   <p className="muted-caption flex items-center gap-1">
                     <ThumbIcon aria-hidden="true" className="size-4" />
-                    {comment.likes.toLocaleString('en-US')}
-                    <span className="sr-only">{comment.likes === 1 ? 'like' : 'likes'}</span>
+                    <span aria-hidden="true">{formatNumber(comment.likes)}</span>
+                    <span className="sr-only">{t('comments.likeCount', { count: comment.likes, total: formatNumber(comment.likes) })}</span>
                   </p>
                 </div>
                 <p className="mt-2 text-body-sm whitespace-pre-wrap wrap-anywhere">{comment.body}</p>

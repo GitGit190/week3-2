@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { apiError } from './axios/axios'
 import { tableScrollConfig } from './tableScrollConfig'
 
 type FetchBatch<Row> = (
@@ -11,7 +10,7 @@ type FetchBatch<Row> = (
 export function useInfiniteTable<Row extends { id: number }>(
   fetchBatch: FetchBatch<Row>,
   { initialLimit, batchLimit }: { initialLimit: number; batchLimit: number },
-  { searching, paused, errorMessage }: { searching: boolean; paused: boolean; errorMessage: string },
+  { searching, paused }: { searching: boolean; paused: boolean },
 ) {
   const loadMoreTarget = useRef<HTMLDivElement>(null)
   const pendingRequest = useRef<AbortController | null>(null)
@@ -20,7 +19,7 @@ export function useInfiniteTable<Row extends { id: number }>(
   const [nextSkip, setNextSkip] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -40,8 +39,8 @@ export function useInfiniteTable<Row extends { id: number }>(
         })
         const end = skip + batch.length
         setNextSkip(batch.length > 0 && end < total ? end : null)
-      } catch (error) {
-        if (!signal.aborted) setError(apiError(error, errorMessage))
+      } catch {
+        if (!signal.aborted) setError(true)
       } finally {
         if (!signal.aborted) setLoading(false)
       }
@@ -52,7 +51,7 @@ export function useInfiniteTable<Row extends { id: number }>(
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [attempt, batchLimit, errorMessage, fetchBatch, initialLimit, searching, skip])
+  }, [attempt, batchLimit, fetchBatch, initialLimit, searching, skip])
 
   const canLoadMore = !paused && !loading && !error && nextSkip !== null
 
@@ -85,7 +84,7 @@ export function useInfiniteTable<Row extends { id: number }>(
 
   function retry() {
     setLoading(true)
-    setError('')
+    setError(false)
     setAttempt(current => current + 1)
   }
 

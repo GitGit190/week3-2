@@ -1,21 +1,21 @@
 import type { ProductRecord } from '@/type/product'
 
 export const productSortOptions = {
-  id: ['Product ID', (product) => product.id],
-  title: ['Product name', (product) => product.title],
-  category: ['Category', (product) => product.category],
-  brand: ['Brand', (product) => product.brand],
-  price: ['Price', (product) => product.price],
-  stock: ['In stock', (product) => product.stock],
-  rating: ['Rating', (product) => product.rating],
-  discountPercentage: ['Discount', (product) => product.discountPercentage],
-  sku: ['SKU', (product) => product.sku],
-  weight: ['Weight', (product) => product.weight],
-  availabilityStatus: ['Availability', (product) => product.availabilityStatus],
-  minimumOrderQuantity: ['Minimum order quantity', (product) => product.minimumOrderQuantity],
-  createdAt: ['Created date', (product) => product.meta?.createdAt],
-  updatedAt: ['Last modified date', (product) => product.meta?.updatedAt],
-} satisfies Record<string, [string, (product: ProductRecord) => string | number | undefined]>
+  id: (product) => product.id,
+  title: (product) => product.title,
+  category: (product) => product.category,
+  brand: (product) => product.brand,
+  price: (product) => product.price,
+  stock: (product) => product.stock,
+  rating: (product) => product.rating,
+  discountPercentage: (product) => product.discountPercentage,
+  sku: (product) => product.sku,
+  weight: (product) => product.weight,
+  availabilityStatus: (product) => product.availabilityStatus,
+  minimumOrderQuantity: (product) => product.minimumOrderQuantity,
+  createdAt: (product) => product.meta?.createdAt,
+  updatedAt: (product) => product.meta?.updatedAt,
+} satisfies Record<string, (product: ProductRecord) => string | number | undefined>
 
 export interface ProductFilterValues {
   category: string
@@ -51,7 +51,7 @@ export function filterProducts(products: ProductRecord[], search: string, filter
 
   if (!filters.sortBy) return results
 
-  const [, getValue] = productSortOptions[filters.sortBy]
+  const getValue = productSortOptions[filters.sortBy]
   const direction = filters.order === 'asc' ? 1 : -1
   return results.sort((a, b) => {
     const first = getValue(a)

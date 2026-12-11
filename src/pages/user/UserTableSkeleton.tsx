@@ -11,7 +11,7 @@ export default function UserTableSkeleton({ rowCount }: { rowCount: number }) {
                 <div className="skeleton-line-wrapper text-caption"><div className="h-2.5 w-full skeleton-line" /></div>
               </div>
             </div>
-            <div className="mt-3 pl-1 text-caption">
+            <div className="mt-3 ps-1 text-caption">
               <div className="skeleton-line-wrapper"><div className="h-2.5 w-36 max-w-full skeleton-line" /></div>
               <div className="mt-0.5 skeleton-line-wrapper"><div className="h-2.5 w-28 max-w-full skeleton-line" /></div>
             </div>

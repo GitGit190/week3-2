@@ -68,11 +68,11 @@
   }
 
   .search-field {
-    @apply rounded-full bg-accent pr-10;
+    @apply rounded-full bg-accent pe-10;
   }
 
   .search-icon {
-    @apply pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-muted;
+    @apply pointer-events-none absolute top-1/2 inset-e-3 size-4 -translate-y-1/2 text-text-muted;
   }
 
   .table-panel {
@@ -88,7 +88,7 @@
   }
 
   .responsive-table {
-    @apply w-full border-collapse text-left text-caption sm:text-body-sm max-lg:table-fixed lg:min-w-[760px];
+    @apply w-full border-collapse text-start text-caption sm:text-body-sm max-lg:table-fixed lg:min-w-[760px];
   }
 
   .virtual-table {
@@ -131,7 +131,7 @@
   }
 
   .table-row-link {
-    @apply flex items-center gap-3 text-left hover:underline;
+    @apply flex items-center gap-3 text-start hover:underline;
   }
 
   .table-secondary {

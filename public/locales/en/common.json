@@ -1,0 +1,37 @@
+{
+  "navigation": {
+    "products": "Products",
+    "users": "Users",
+    "posts": "Posts",
+    "home": "Products home",
+    "label": "Main navigation",
+    "signOut": "Sign out"
+  },
+  "app": {
+    "title": "Product Manager",
+    "language": "Language",
+    "loading": "Loading…",
+    "languageLoadFailed": "Some translations could not be loaded."
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "loadMore": "Load more",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "saving": "Saving…",
+    "closeDialog": "Close dialog"
+  },
+  "errors": {
+    "delete": "Could not complete the deletion. Please try again."
+  },
+  "validation": {
+    "wholeNumber": "Enter a whole number."
+  },
+  "labels": {
+    "tags": "Tags",
+    "rating": "{{rating}} out of {{max}} stars",
+    "unavailable": "—"
+  }
+}

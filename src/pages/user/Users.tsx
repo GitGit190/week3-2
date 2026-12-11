@@ -1,5 +1,7 @@
+import { Trans, useTranslation } from 'react-i18next'
 import './user.css'
 import { useCallback, useRef, useState } from 'react'
+import { useFormatters } from '@/i18n/formatters'
 import EditIcon from '@/assets/edit.svg?react'
 import CartIcon from '@/assets/cart.svg?react'
 import PlusIcon from '@/assets/plus.svg?react'
@@ -39,6 +41,8 @@ type UserAction =
   | { kind: 'view' | 'carts' | 'edit' | 'delete'; user: UserTableRow }
 
 export default function Users() {
+  const { t } = useTranslation(['users', 'common'])
+  const { formatNumber } = useFormatters()
   const layoutRef = useRef<HTMLElement>(null)
   const dispatch = useAppDispatch()
   const changes = useAppSelector(selectUserChanges)
@@ -74,7 +78,6 @@ export default function Users() {
   const scroll = useInfiniteTable<UserTableRow>(fetchBatch, tableScrollConfig.users, {
     searching: !!query,
     paused: action !== null,
-    errorMessage: 'Could not load users. Please try again.',
   })
   const { rows: users, loading, error } = scroll
   const { listRef, virtualizer, scrollToStartIfPastList } =
@@ -90,12 +93,12 @@ export default function Users() {
       await addUser(input).unwrap()
       dispatch(userAdded(input))
       setSearch('')
-      setStatus('User added.')
+      setStatus('status.added')
     } else if (action?.kind === 'edit') {
       const { user } = action
       if (user.id >= 0) await updateUser({ id: user.id, input }).unwrap()
       dispatch(userUpdated({ ...user, ...input }))
-      setStatus('User updated.')
+      setStatus('status.updated')
     }
     scroll.reset()
   }
@@ -106,20 +109,20 @@ export default function Users() {
     if (id >= 0) await removeUser(id).unwrap()
     dispatch(userRemoved(id))
     scroll.reset()
-    setStatus('User deleted.')
+    setStatus('status.deleted')
   }
 
   return (
     <section ref={layoutRef} className="table-panel min-h-[calc(100dvh-5rem)]">
-      <h1 className="page-heading">User list</h1>
+      <h1 className="page-heading">{t('list.heading')}</h1>
       <div className="sticky top-0 z-10 -mx-4 mt-1 bg-accent px-4 py-2 sm:-mx-7 sm:px-7">
         <div className="flex items-center justify-between gap-2">
           <label className="relative block min-w-0 flex-1 sm:max-w-64 lg:max-w-72">
-            <span className="sr-only">Search users by name or email</span>
+            <span className="sr-only">{t('list.searchLabel')}</span>
             <Input
               type="search"
               className="search-field"
-              placeholder="Search by name or email…"
+              placeholder={t('list.searchPlaceholder')}
               value={search}
               onChange={(event) => {
                 const next = event.target.value
@@ -132,23 +135,23 @@ export default function Users() {
             />
             <SearchIcon aria-hidden="true" focusable="false" className="search-icon" />
           </label>
-          <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label="Add user" onClick={() => setAction({ kind: 'add' })}>
+          <button type="button" className="button button-primary shrink-0 max-md:size-9 max-md:p-0" aria-label={t('actions.add')} onClick={() => setAction({ kind: 'add' })}>
             <PlusIcon aria-hidden="true" focusable="false" className="icon-small" />
-            <span className="max-md:hidden">Add user</span>
+            <span className="max-md:hidden">{t('actions.add')}</span>
           </button>
         </div>
       </div>
-      <p role="status" className="sr-only">{initialLoading ? 'Loading users…' : status}</p>
+      <p role="status" className="sr-only">{initialLoading ? t('list.loading') : status && t(status)}</p>
       <div className="table-scroll">
         <table aria-busy={loading} className="responsive-table virtual-table">
           <thead className="table-header">
             <tr>
-              <th scope="col" className="table-heading px-2 lg:w-[29%]">User</th>
-              <th scope="col" className="table-secondary table-heading lg:w-[20%]">Address</th>
-              <th scope="col" className="table-secondary table-heading lg:w-[10%]">Gender</th>
-              <th scope="col" className="table-secondary table-heading lg:w-[17%]">Phone</th>
-              <th scope="col" className="table-secondary table-heading lg:w-[6%]">Age</th>
-              <th scope="col" className="table-heading text-right max-lg:w-20 max-md:w-10 lg:px-2">Actions</th>
+              <th scope="col" className="table-heading px-2 lg:w-[29%]">{t('fields.user')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[20%]">{t('fields.address')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[10%]">{t('fields.gender')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[17%]">{t('fields.phone')}</th>
+              <th scope="col" className="table-secondary table-heading lg:w-[6%]">{t('fields.age')}</th>
+              <th scope="col" className="table-heading text-end max-lg:w-20 max-md:w-10 lg:px-2">{t('list.actions')}</th>
             </tr>
           </thead>
           <VirtualTableBody
@@ -169,46 +172,46 @@ export default function Users() {
                     </span>
                   </button>
                   {user.company?.name && (
-                    <div className="mt-3 pl-1 text-caption wrap-anywhere">
-                      <span className="font-semibold">Company </span>{user.company.name}
+                    <div className="mt-3 ps-1 text-caption wrap-anywhere">
+                      <Trans ns="users" i18nKey="list.company" values={{ name: user.company.name }} components={{ label: <span className="font-semibold" /> }} />
                       <p className="mt-0.5 text-text-muted">{[user.company.title, user.company.department].filter(Boolean).join(' · ')}</p>
                     </div>
                   )}
                   <dl className="table-mobile-details">
                     <div className="min-w-0">
-                      <dt className="text-text-muted">Address</dt>
+                      <dt className="text-text-muted">{t('fields.address')}</dt>
                       <dd className="wrap-anywhere">{formatUserAddress(user.address) || '—'}</dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-text-muted">Phone</dt>
+                      <dt className="text-text-muted">{t('fields.phone')}</dt>
                       <dd className="wrap-anywhere">{user.phone || '—'}</dd>
                     </div>
                     <div>
-                      <dt className="text-text-muted">Gender</dt>
+                      <dt className="text-text-muted">{t('fields.gender')}</dt>
                       <dd className="capitalize wrap-anywhere">{user.gender || '—'}</dd>
                     </div>
                     <div>
-                      <dt className="text-text-muted">Age</dt>
-                      <dd>{user.age ?? '—'}</dd>
+                      <dt className="text-text-muted">{t('fields.age')}</dt>
+                      <dd>{user.age == null ? '—' : formatNumber(user.age)}</dd>
                     </div>
                   </dl>
                 </th>
                 <td className="table-secondary wrap-anywhere">{formatUserAddress(user.address) || '—'}</td>
                 <td className="table-secondary capitalize">{user.gender}</td>
                 <td className="table-secondary whitespace-nowrap">{user.phone}</td>
-                <td className="table-secondary">{user.age}</td>
+                <td className="table-secondary">{user.age == null ? null : formatNumber(user.age)}</td>
                 <td className="user-table-actions">
                   <div className="table-action-buttons">
-                    <button type="button" className="button table-action-filled table-action-compact" aria-label={`Edit ${user.firstName} ${user.lastName}`} onClick={() => setAction({ kind: 'edit', user })}>
-                      <EditIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">Edit</span>
+                    <button type="button" className="button table-action-filled table-action-compact" aria-label={t('actions.editLabel', { name: user.firstName + ' ' + user.lastName })} onClick={() => setAction({ kind: 'edit', user })}>
+                      <EditIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">{t('common:actions.edit')}</span>
                     </button>
-                    <button type="button" className="button button-outline table-action-compact" aria-label={`Delete ${user.firstName} ${user.lastName}`} onClick={() => setAction({ kind: 'delete', user })}>
-                      <TrashIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">Delete</span>
+                    <button type="button" className="button button-outline table-action-compact" aria-label={t('actions.deleteLabel', { name: user.firstName + ' ' + user.lastName })} onClick={() => setAction({ kind: 'delete', user })}>
+                      <TrashIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">{t('common:actions.delete')}</span>
                     </button>
                   </div>
                   <div className="user-table-cart-action">
-                    <button type="button" className="button button-outline table-action-compact" aria-label={`Carts for ${user.firstName} ${user.lastName}`} onClick={() => setAction({ kind: 'carts', user })}>
-                      <CartIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">Carts</span>
+                    <button type="button" className="button button-outline table-action-compact" aria-label={t('actions.cartsLabel', { name: user.firstName + ' ' + user.lastName })} onClick={() => setAction({ kind: 'carts', user })}>
+                      <CartIcon aria-hidden="true" className="icon-small" /><span className="max-lg:hidden">{t('actions.carts')}</span>
                     </button>
                   </div>
                 </td>
@@ -216,28 +219,28 @@ export default function Users() {
             )}
           />
         </table>
-        {!loading && !error && users.length === 0 && <p className="table-empty">No users found.</p>}
+        {!loading && !error && users.length === 0 && <p className="table-empty">{t('list.empty')}</p>}
       </div>
-      <TableScrollFooter {...scroll} hasRows={users.length > 0} label="users"/>
+      <TableScrollFooter {...scroll} hasRows={users.length > 0} error={error ? t('errors.load') : ''} loadingMore={t('list.loadingMore')} loadMoreLabel={t('list.loadMore')} />
 
       {(action?.kind === 'add' || action?.kind === 'edit') && (
         <UserForm user={action.kind === 'edit' ? action.user : undefined} onClose={closeDialog} onSave={saveUser} />
       )}
       {action?.kind === 'delete' && (
         <DeleteConfirmation
-          title="Delete user"
-          message={<>Delete <strong>{action.user.firstName} {action.user.lastName}</strong> from the user list?</>}
+          title={t('actions.delete')}
+          message={<Trans ns="users" i18nKey="actions.deleteConfirm" values={{ name: action.user.firstName + ' ' + action.user.lastName }} />}
           onClose={closeDialog}
           onConfirm={deleteUser}
         />
       )}
       {action?.kind === 'view' && (
-        <Modal title="User details" onClose={closeDialog} wide>
+        <Modal title={t('actions.view')} onClose={closeDialog} wide>
           <UserDetail user={action.user} />
         </Modal>
       )}
       {action?.kind === 'carts' && (
-        <Modal title={`Carts for ${action.user.firstName} ${action.user.lastName}`} onClose={closeDialog} wide busy={cartBusy}>
+        <Modal title={t('actions.cartsLabel', { name: action.user.firstName + ' ' + action.user.lastName })} onClose={closeDialog} wide busy={cartBusy}>
           <UserCarts userId={action.user.id} onBusyChange={setCartBusy} />
         </Modal>
       )}

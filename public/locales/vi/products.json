@@ -1,0 +1,90 @@
+{
+  "list": {
+    "heading": "Danh sách sản phẩm",
+    "searchLabel": "Tìm sản phẩm",
+    "searchPlaceholder": "Tìm sản phẩm…",
+    "loading": "Đang tải sản phẩm…",
+    "actions": "Thao tác",
+    "empty": "Không tìm thấy sản phẩm.",
+    "loadingMore": "Đang tải thêm sản phẩm",
+    "loadMore": "Tải thêm sản phẩm"
+  },
+  "filters": {
+    "heading": "Bộ lọc",
+    "allCategories": "Tất cả danh mục",
+    "from": "Sửa từ (UTC)",
+    "through": "Sửa đến hết (UTC)",
+    "sortBy": "Sắp xếp theo",
+    "sortOrder": "Thứ tự sắp xếp",
+    "reset": "Đặt lại bộ lọc",
+    "defaultOrder": "Thứ tự mặc định",
+    "ascending": "Tăng dần",
+    "descending": "Giảm dần"
+  },
+  "actions": {
+    "add": "Thêm sản phẩm",
+    "delete": "Xóa sản phẩm",
+    "editLabel": "Sửa {{title}}",
+    "deleteLabel": "Xóa {{title}}",
+    "deleteConfirm": "Xóa <strong>{{title}}</strong> khỏi danh sách sản phẩm?",
+    "edit": "Sửa sản phẩm",
+    "view": "Chi tiết sản phẩm",
+    "save": "Lưu sản phẩm"
+  },
+  "fields": {
+    "product": "Sản phẩm",
+    "category": "Danh mục",
+    "brand": "Thương hiệu",
+    "price": "Giá",
+    "stock": "Tồn kho",
+    "title": "Tên sản phẩm",
+    "priceUsd": "Giá (USD)",
+    "stockForm": "Tồn kho",
+    "description": "Mô tả",
+    "id": "Mã sản phẩm",
+    "discountPercentage": "Giảm giá",
+    "availabilityStatus": "Tình trạng hàng",
+    "sku": "SKU",
+    "weight": "Khối lượng",
+    "dimensions": "Kích thước (rộng × cao × sâu)",
+    "minimumOrderQuantity": "Số lượng đặt tối thiểu",
+    "warranty": "Bảo hành",
+    "shipping": "Giao hàng",
+    "returnPolicy": "Chính sách đổi trả",
+    "barcode": "Mã vạch",
+    "createdAt": "Ngày tạo",
+    "updatedAt": "Lần sửa cuối",
+    "rating": "Đánh giá"
+  },
+  "errors": {
+    "categories": "Không thể tải danh mục.",
+    "load": "Không thể tải sản phẩm. Vui lòng thử lại.",
+    "save": "Không thể lưu sản phẩm. Vui lòng thử lại."
+  },
+  "status": {
+    "added": "Đã thêm sản phẩm.",
+    "updated": "Đã cập nhật sản phẩm.",
+    "deleted": "Đã xóa sản phẩm."
+  },
+  "reviews": {
+    "count_other": "{{total}} đánh giá",
+    "empty": "Chưa có đánh giá."
+  },
+  "validation": {
+    "title": "Hãy nhập tên sản phẩm.",
+    "category": "Hãy nhập danh mục.",
+    "price": "Hãy nhập giá.",
+    "priceRange": "Hãy nhập giá lớn hơn hoặc bằng 0.",
+    "stock": "Hãy nhập số lượng tồn kho.",
+    "stockRange": "Hãy nhập số lượng lớn hơn hoặc bằng 0."
+  },
+  "details": {
+    "images": "Ảnh sản phẩm",
+    "specifications": "Thông số",
+    "qr": "Mã QR",
+    "openQr": "Mở mã QR",
+    "openImage": "Mở ảnh sản phẩm số {{number}}",
+    "imageAlt": "Ảnh số {{number}} của {{title}}",
+    "dimensionsValue": "{{width}} × {{height}} × {{depth}}"
+  }
+}

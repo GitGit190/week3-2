@@ -30,6 +30,6 @@ const router = createBrowserRouter([
   },
   { index: true, element: <Navigate to="/products" replace /> },
   { path: '*', element: <Navigate to="/" replace /> },
-])
+], { basename: import.meta.env.BASE_URL })
 
 export default router

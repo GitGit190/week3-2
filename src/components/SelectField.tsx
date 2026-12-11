@@ -1,11 +1,12 @@
 import * as Select from '@radix-ui/react-select'
 import type { Ref } from 'react'
+import { useLocale } from '@/i18n/useLocale'
 
 interface Props {
   id?: string
   name?: string
   value: string
-  options: readonly { value: string; label: string }[]
+  options: readonly { value: string; label: string; lang?: string }[]
   onValueChange: (value: string) => void
   onBlur?: () => void
   triggerRef?: Ref<HTMLButtonElement>
@@ -22,10 +23,12 @@ export default function SelectField({
   id, name, value, options, onValueChange, onBlur, triggerRef, placeholder, disabled, required,
   'aria-label': label, 'aria-invalid': invalid,
 }: Props) {
+  const { dir } = useLocale()
   const emptyValue = options.some(option => option.value === '') ? emptyOption : ''
 
   return (
     <Select.Root
+      dir={dir}
       name={name}
       value={value || emptyValue}
       onValueChange={next => onValueChange(next === emptyOption ? '' : next)}
@@ -38,7 +41,7 @@ export default function SelectField({
         onBlur={onBlur}
         aria-label={label}
         aria-invalid={invalid}
-        className="field flex items-center justify-between gap-2 text-left disabled:opacity-50"
+        className="field flex items-center justify-between gap-2 text-start disabled:opacity-50"
       >
         <Select.Value placeholder={placeholder} />
         <Select.Icon aria-hidden="true" className="shrink-0">
@@ -61,7 +64,9 @@ export default function SelectField({
                 value={option.value || emptyOption}
                 className="cursor-default rounded px-3 py-2 text-body-sm outline-none data-[highlighted]:bg-surface-hover data-[state=checked]:font-semibold"
               >
-                <Select.ItemText>{option.label}</Select.ItemText>
+                <Select.ItemText>
+                  {option.lang ? <span lang={option.lang}>{option.label}</span> : option.label}
+                </Select.ItemText>
               </Select.Item>
             ))}
           </Select.Viewport>

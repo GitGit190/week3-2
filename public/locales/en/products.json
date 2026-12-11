@@ -1,0 +1,91 @@
+{
+  "list": {
+    "heading": "Product list",
+    "searchLabel": "Search products",
+    "searchPlaceholder": "Search for product…",
+    "loading": "Loading products…",
+    "actions": "Actions",
+    "empty": "No products found.",
+    "loadingMore": "Loading more products",
+    "loadMore": "Load more products"
+  },
+  "filters": {
+    "heading": "Filters",
+    "allCategories": "All categories",
+    "from": "Modified from (UTC)",
+    "through": "Modified through (UTC)",
+    "sortBy": "Sort by",
+    "sortOrder": "Sort order",
+    "reset": "Reset filters",
+    "defaultOrder": "Default order",
+    "ascending": "Ascending",
+    "descending": "Descending"
+  },
+  "actions": {
+    "add": "Add product",
+    "delete": "Delete product",
+    "editLabel": "Edit {{title}}",
+    "deleteLabel": "Delete {{title}}",
+    "deleteConfirm": "Delete <strong>{{title}}</strong> from the product list?",
+    "edit": "Edit product",
+    "view": "Product details",
+    "save": "Save product"
+  },
+  "fields": {
+    "product": "Product",
+    "category": "Category",
+    "brand": "Brand",
+    "price": "Price",
+    "stock": "In Stock",
+    "title": "Product name",
+    "priceUsd": "Price (USD)",
+    "stockForm": "In stock",
+    "description": "Description",
+    "id": "Product ID",
+    "discountPercentage": "Discount",
+    "availabilityStatus": "Availability",
+    "sku": "SKU",
+    "weight": "Weight",
+    "dimensions": "Dimensions (W × H × D)",
+    "minimumOrderQuantity": "Minimum order quantity",
+    "warranty": "Warranty",
+    "shipping": "Shipping",
+    "returnPolicy": "Return policy",
+    "barcode": "Barcode",
+    "createdAt": "Created",
+    "updatedAt": "Last modified",
+    "rating": "Rating"
+  },
+  "errors": {
+    "categories": "Could not load categories.",
+    "load": "Could not load products. Please try again.",
+    "save": "Could not update the product. Please try again."
+  },
+  "status": {
+    "added": "Product added.",
+    "updated": "Product updated.",
+    "deleted": "Product deleted."
+  },
+  "reviews": {
+    "count_one": "{{total}} review",
+    "count_other": "{{total}} reviews",
+    "empty": "No reviews yet."
+  },
+  "validation": {
+    "title": "Enter a product name.",
+    "category": "Enter a category.",
+    "price": "Enter a price.",
+    "priceRange": "Enter a non-negative price.",
+    "stock": "Enter a stock quantity.",
+    "stockRange": "Enter a non-negative quantity."
+  },
+  "details": {
+    "images": "Product images",
+    "specifications": "Specifications",
+    "qr": "QR code",
+    "openQr": "Open QR code",
+    "openImage": "Open product image {{number}}",
+    "imageAlt": "{{title}} image {{number}}",
+    "dimensionsValue": "{{width}} × {{height}} × {{depth}}"
+  }
+}

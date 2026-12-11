@@ -1,7 +1,8 @@
+import { useTranslation } from 'react-i18next'
 import './post.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import SearchIcon from '@/assets/search.svg?react'
-import api, { apiError } from '@/axios/axios'
+import api from '@/axios/axios'
 import Modal from '@/components/Modal'
 import Input from '@/components/Input'
 import PostCard from '@/components/PostCard'
@@ -13,6 +14,7 @@ import PostFeedSkeleton from './PostFeedSkeleton'
 const pageSize = 10
 
 export default function Posts() {
+  const { t } = useTranslation(['posts', 'common'])
   const layoutRef = useRef<HTMLElement>(null)
   const loadMoreTarget = useRef<HTMLDivElement>(null)
   const [posts, setPosts] = useState<Post[]>([])
@@ -48,9 +50,9 @@ export default function Posts() {
         setTotal(data.total)
         setNextOffset(data.posts.length ? offset + data.posts.length : data.total)
         setLoading(false)
-      } catch (error) {
+      } catch {
         if (controller.signal.aborted) return
-        setError(apiError(error, offset === 0 ? 'Could not load posts.' : 'Could not load more posts.'))
+        setError(offset === 0 ? 'errors.load' : 'errors.loadMore')
         setLoading(false)
       }
     }, query && offset === 0 ? 200 : 0)
@@ -102,13 +104,13 @@ export default function Posts() {
   return (
     <section ref={layoutRef} aria-labelledby="posts-heading" className="mx-auto max-w-3xl space-y-4 pb-4">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider bg-accent p-4 sm:px-6">
-        <h1 id="posts-heading" className="page-heading">Posts</h1>
+        <h1 id="posts-heading" className="page-heading">{t('feed.title')}</h1>
         <label className="relative block w-full sm:w-64">
-          <span className="sr-only">Search posts</span>
+          <span className="sr-only">{t('feed.search')}</span>
           <Input
             type="search"
             className="search-field"
-            placeholder="Search posts…"
+            placeholder={t('feed.searchPlaceholder')}
             value={search}
             onChange={(event) => changeSearch(event.target.value)}
           />
@@ -135,27 +137,27 @@ export default function Posts() {
         </div>
         {loading && <PostFeedSkeleton count={posts.length ? 2 : 3} />}
       </div>
-      {loading && <p role="status" className="sr-only">{posts.length ? 'Loading more posts…' : 'Loading posts…'}</p>}
+      {loading && <p role="status" className="sr-only">{posts.length ? t('feed.loadingMore') : t('feed.loading')}</p>}
 
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider bg-accent p-4 text-body-sm">
-          <p role="alert">{error}</p>
-          <button type="button" className="button button-outline" onClick={retry}>Retry</button>
+          <p role="alert">{t(error)}</p>
+          <button type="button" className="button button-outline" onClick={retry}>{t('common:actions.retry')}</button>
         </div>
       )}
 
       {!loading && !error && posts.length === 0 && (
-        <p className="rounded-xl border border-divider bg-accent p-6 text-center text-body-sm text-text-muted">No posts found.</p>
+        <p className="rounded-xl border border-divider bg-accent p-6 text-center text-body-sm text-text-muted">{t('feed.empty')}</p>
       )}
 
       {hasMore && !loading && !error && (
         <div ref={loadMoreTarget} className="flex justify-center py-2">
-          <button type="button" className="button button-outline" onClick={loadMore}>Load more</button>
+          <button type="button" className="button button-outline" onClick={loadMore}>{t('common:actions.loadMore')}</button>
         </div>
       )}
 
       {!!posts.length && !hasMore && !loading && !error && (
-        <p className="text-center text-caption text-accent-muted">You’re all caught up.</p>
+        <p className="text-center text-caption text-accent-muted">{t('feed.end')}</p>
       )}
 
       {selectedPost && (
