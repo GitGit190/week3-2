@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
-import LanguageSwitcher from '@/components/LanguageSwitcher'
+import SettingsMenu from '@/components/SettingsMenu'
 import woman from '@/assets/woman 1.png'
 
 export const sessionKey = 'dummyjson-session'
@@ -14,7 +14,7 @@ export default function AuthLayout() {
     <main className="grid min-h-dvh place-items-center bg-surface-muted px-5 py-8 sm:px-10">
       <div className="grid w-full max-w-[1120px] rounded-3xl border border-divider bg-accent p-3 md:min-h-[690px] md:grid-cols-2">
         <div className="relative grid min-h-[480px] place-items-center px-5 pt-24 pb-10 sm:px-12">
-          <div className="absolute inset-e-5 top-5 sm:inset-e-12"><LanguageSwitcher /></div>
+          <div className="absolute inset-x-5 top-5 mx-auto max-w-xs sm:inset-x-12"><SettingsMenu /></div>
           <Outlet />
         </div>
         <aside className="relative isolate hidden overflow-hidden rounded-2xl bg-[#8a8a8a] md:block">

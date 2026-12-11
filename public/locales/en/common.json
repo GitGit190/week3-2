@@ -13,8 +13,18 @@
     "loading": "Loading…",
     "languageLoadFailed": "Some translations could not be loaded."
   },
+  "settings": {
+    "label": "Settings",
+    "appearance": "Appearance",
+    "theme": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
   "actions": {
     "cancel": "Cancel",
+    "confirmSignOut": "Are you sure you want to sign out?",
     "retry": "Retry",
     "loadMore": "Load more",
     "edit": "Edit",

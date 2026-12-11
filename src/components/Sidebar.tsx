@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, useLocation } from 'react-router-dom'
-import LanguageSwitcher from './LanguageSwitcher'
+import Modal from './Modal'
+import SettingsMenu from './SettingsMenu'
 import LogoIcon from '@/assets/logo.svg?react'
 import ProductIcon from '@/assets/product.svg?react'
 import UserIcon from '@/assets/user.svg?react'
@@ -19,6 +21,8 @@ interface SidebarProps {
 export default function Sidebar({ onSignOut }: SidebarProps) {
   const { t } = useTranslation('common')
   const { pathname } = useLocation()
+  const [showSignOut, setShowSignOut] = useState(false)
+  const signOutLabel = t('navigation.signOut')
   const selected = items.find(({ to }) => matchPath({ path: to, end: false }, pathname))?.to
 
   return (
@@ -41,12 +45,21 @@ export default function Sidebar({ onSignOut }: SidebarProps) {
           </Link>
         ))}
       </nav>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 md:mt-auto md:flex-col md:items-stretch md:px-3">
-        <LanguageSwitcher />
-        <button type="button" onClick={onSignOut} className="self-center rounded-md px-3 py-2 text-body-sm font-medium hover:bg-accent-muted md:w-full">
-          {t('navigation.signOut')}
+      <div className="flex w-full max-w-44 min-w-0 flex-col items-stretch gap-2 md:mt-auto md:px-3">
+        <SettingsMenu />
+        <button type="button" onClick={() => setShowSignOut(true)} className="w-full rounded-md px-3 py-2 text-body-sm font-medium hover:bg-accent-muted">
+          {signOutLabel}
         </button>
       </div>
+      {showSignOut && (
+        <Modal title={signOutLabel} onClose={() => setShowSignOut(false)}>
+          <p className="text-body-sm">{t('actions.confirmSignOut', { defaultValue: signOutLabel + '?' })}</p>
+          <div className="mt-6 form-actions">
+            <button type="button" className="button button-outline" onClick={() => setShowSignOut(false)}>{t('actions.cancel')}</button>
+            <button type="button" className="button button-primary" onClick={onSignOut}>{signOutLabel}</button>
+          </div>
+        </Modal>
+      )}
     </aside>
   )
 }

@@ -10,6 +10,7 @@ interface Props {
   onValueChange: (value: string) => void
   onBlur?: () => void
   triggerRef?: Ref<HTMLButtonElement>
+  triggerClassName?: string
   placeholder?: string
   disabled?: boolean
   required?: boolean
@@ -20,7 +21,7 @@ interface Props {
 const emptyOption = '__empty_option__'
 
 export default function SelectField({
-  id, name, value, options, onValueChange, onBlur, triggerRef, placeholder, disabled, required,
+  id, name, value, options, onValueChange, onBlur, triggerRef, triggerClassName, placeholder, disabled, required,
   'aria-label': label, 'aria-invalid': invalid,
 }: Props) {
   const { dir } = useLocale()
@@ -41,7 +42,7 @@ export default function SelectField({
         onBlur={onBlur}
         aria-label={label}
         aria-invalid={invalid}
-        className="field flex items-center justify-between gap-2 text-start disabled:opacity-50"
+        className={`field flex items-center justify-between gap-2 text-start disabled:opacity-50 ${triggerClassName ?? ''}`}
       >
         <Select.Value placeholder={placeholder} />
         <Select.Icon aria-hidden="true" className="shrink-0">

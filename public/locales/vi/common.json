@@ -13,8 +13,18 @@
     "loading": "Đang tải…",
     "languageLoadFailed": "Không thể tải một số bản dịch."
   },
+  "settings": {
+    "label": "Cài đặt",
+    "appearance": "Giao diện",
+    "theme": {
+      "system": "Theo hệ thống",
+      "light": "Sáng",
+      "dark": "Tối"
+    }
+  },
   "actions": {
     "cancel": "Hủy",
+    "confirmSignOut": "Bạn có chắc muốn đăng xuất không?",
     "retry": "Thử lại",
     "loadMore": "Tải thêm",
     "edit": "Sửa",

@@ -16,4 +16,55 @@
   .button-outline {
     @apply border-divider bg-accent hover:bg-accent-muted;
   }
+
+  .settings-controls .settings-language-trigger {
+    @apply h-10 gap-1 rounded-xl border-transparent bg-accent px-2 inset-ring-1 inset-ring-divider;
+  }
+
+  .settings-controls .settings-language-trigger > span:first-child {
+    @apply min-w-0 truncate;
+  }
+
+  .settings-controls .settings-language-trigger:focus-visible {
+    @apply inset-ring-2 inset-ring-brand-muted;
+    outline: none;
+  }
+
+  .settings-theme-moon,
+  :root[data-theme='dark'] .settings-theme-sun {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .settings-theme-moon {
+    display: block;
+  }
+
+  .settings-theme-pill {
+    @apply flex items-center gap-1 rounded-full bg-surface-soft p-1;
+  }
+
+  .settings-theme-menu .settings-theme-option {
+    @apply relative size-8 justify-center rounded-full p-0;
+    background-color: transparent;
+    color: var(--color-text-primary);
+    outline: none;
+  }
+
+  .settings-theme-menu .settings-theme-option[data-state='checked'] {
+    background-color: var(--color-brand-solid);
+    color: var(--color-on-brand-solid);
+  }
+
+  :root[data-theme='dark'] .settings-theme-menu .settings-theme-option[data-state='checked'] {
+    box-shadow: inset 0 0 0 1px var(--color-divider);
+  }
+
+  .settings-theme-menu .settings-theme-option:focus-visible {
+    outline: 2px solid var(--color-brand-muted);
+    outline-offset: -2px;
+  }
+
+  .settings-theme-menu .rt-DropdownMenuItemIndicator {
+    display: none;
+  }
 }

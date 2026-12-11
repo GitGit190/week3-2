@@ -4,8 +4,10 @@
 @import "./App.css";
 
 @theme {
-  --color-brand: #000000;
-  --color-accent: #ffffff;
+  --color-brand-solid: #000000;
+  --color-on-brand-solid: #ffffff;
+  --color-brand: var(--color-brand-solid);
+  --color-accent: var(--color-on-brand-solid);
   --color-brand-muted: #3C3D41;
   --color-accent-muted: #DFDFDF;
   --color-text-primary: #3A3541;
