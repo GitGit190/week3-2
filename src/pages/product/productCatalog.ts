@@ -1,18 +1,7 @@
-import api from '@/axios/axios'
 import { filterProducts } from './productFilters'
 import type { ProductFilterValues } from './productFilters'
-import type { ProductRecord, ProductsResponse } from '@/type/product'
-import { tableScrollConfig } from '@/tableScrollConfig'
-
-export interface ProductChanges {
-  added: ProductRecord[]
-  updated: Record<number, ProductRecord>
-  removed: number[]
-}
-
-export interface ProductIndexCache {
-  current: { key: string; products: ProductRecord[] } | null
-}
+import type { ProductChanges } from '@/type/product'
+import type { useLazyGetProductDirectoryQuery, useLazyGetProductsQuery } from '@/services/productsApi'
 
 interface BatchQuery {
   skip: number
@@ -20,15 +9,16 @@ interface BatchQuery {
   search: string
   filters: ProductFilterValues
   changes: ProductChanges
-  index: ProductIndexCache
+  getProducts: ReturnType<typeof useLazyGetProductsQuery>[0]
+  getDirectory: ReturnType<typeof useLazyGetProductDirectoryQuery>[0]
   signal: AbortSignal
 }
 
-// This projection has the fields needed to match and order rows without downloading their detail data.
-const indexFields = 'id,title,description,category,price,stock,tags,brand,discountPercentage,rating,sku,weight,availabilityStatus,minimumOrderQuantity,meta'
-export async function fetchProductPage({ skip, limit, search, filters, changes, index, signal }: BatchQuery) {
-  const endpoint = filters.category ? '/products/category/' + encodeURIComponent(filters.category) : '/products'
-  const dates = {
+export async function fetchProductPage({
+  skip, limit, search, filters, changes, getProducts, getDirectory, signal,
+}: BatchQuery) {
+  const source = {
+    category: filters.category,
     modifiedAfter: filters.modifiedAfter ? filters.modifiedAfter + 'Z' : undefined,
     modifiedBefore: filters.modifiedBefore ? filters.modifiedBefore + 'Z' : undefined,
   }
@@ -37,31 +27,14 @@ export async function fetchProductPage({ skip, limit, search, filters, changes, 
   const sortField = sortBy === 'createdAt' || sortBy === 'updatedAt' ? 'meta.' + sortBy : sortBy || undefined
 
   if (!search.trim() && !hasLocalChanges) {
-    const { data } = await api.get<ProductsResponse>(endpoint, {
-      params: { limit, skip, ...dates, sortBy: sortField, order: sortField ? order : undefined },
-      signal,
-    })
-    return { products: data.products, total: data.total }
+    return getProducts({
+      ...source, limit, skip, sortBy: sortField, order: sortField ? order : undefined,
+    }, true).unwrap()
   }
 
-  // DummyJSON cannot combine this app's search fields or browser-only writes in its pagination totals.
-  const key = JSON.stringify([endpoint, dates])
-  if (index.current?.key !== key) {
-    const products: ProductRecord[] = []
-    let total: number
-    do {
-      const { data } = await api.get<ProductsResponse<ProductRecord>>(endpoint, {
-        params: { limit: tableScrollConfig.indexLimit, skip: products.length, ...dates, select: indexFields },
-        signal,
-      })
-      products.push(...data.products)
-      total = data.products.length ? data.total : products.length
-    } while (products.length < total)
-    signal.throwIfAborted()
-    index.current = { key, products }
-  }
-
-  const indexed = index.current.products
+  // Searches share the same directory even if the search text changes mid-request.
+  const indexed = await getDirectory(source, true).unwrap()
+  signal.throwIfAborted()
   const positions = new Map(indexed.map((product, position) => [product.id, position]))
   const removed = new Set(changes.removed)
   const updated = Object.values(changes.updated)
@@ -89,8 +62,8 @@ export async function fetchProductPage({ skip, limit, search, filters, changes, 
     else ranges.push({ skip: position, limit: 1 })
   }
   const pages = await Promise.all(ranges.map(({ skip, limit }) =>
-    api.get<ProductsResponse>(endpoint, { params: { limit, skip, ...dates }, signal }),
+    getProducts({ ...source, limit, skip }, true).unwrap(),
   ))
-  const details = new Map(pages.flatMap(({ data }) => data.products.map((product) => [product.id, product] as const)))
+  const details = new Map(pages.flatMap(page => page.products.map((product) => [product.id, product] as const)))
   return { products: visible.map((product) => details.get(product.id) ?? product), total: matching.length }
 }

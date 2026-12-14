@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next'
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { useFormatters } from '@/i18n/formatters'
 import ThumbIcon from '@/assets/thumb.svg?react'
 import CommentsIcon from '@/assets/comments.svg?react'
 import EyeIcon from '@/assets/eye.svg?react'
 import UserIcon from '@/assets/user.svg?react'
-import api from '@/axios/axios'
-import type { Post, PostComment, PostCommentsResponse } from '@/type/post'
+import { useGetPostCommentsQuery } from '@/services/commentsApi'
+import { useAppSelector } from '@/store/hooks'
+import { selectComments } from '@/store/slices/commentsSlice'
+import type { Post } from '@/type/post'
 import { usePostAuthor } from '@/pages/post/usePostAuthor'
 import PostTags from './PostTags'
 
@@ -15,21 +17,8 @@ export default function PostDetail({ post }: { post: Post }) {
   const { formatNumber } = useFormatters()
   const author = usePostAuthor(post.userId)
   const commentsHeading = useId()
-  const [comments, setComments] = useState<PostComment[]>()
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api.get<PostCommentsResponse>('/posts/' + post.id + '/comments', { signal: controller.signal })
-      .then(({ data }) => {
-        if (!controller.signal.aborted) setComments(data.comments)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError('errors.comments')
-      })
-    return () => controller.abort()
-  }, [post.id, attempt])
+  const { isError, refetch } = useGetPostCommentsQuery(post.id)
+  const comments = useAppSelector(selectComments)
 
   return (
     <div className="space-y-6">
@@ -77,11 +66,11 @@ export default function PostDetail({ post }: { post: Post }) {
           <CommentsIcon aria-hidden="true" className="size-5" />
           {comments && <span>{formatNumber(comments.length)}</span>}
         </h3>
-        {!comments && !error && <p role="status" className="muted-body-text">{t('comments.loading')}</p>}
-        {error && (
+        {!comments && !isError && <p role="status" className="muted-body-text">{t('comments.loading')}</p>}
+        {isError && (
           <div className="feedback-row">
-            <p role="alert">{t(error)}</p>
-            <button type="button" className="button button-outline" onClick={() => { setError(''); setAttempt(attempt + 1) }}>{t('comments.retry')}</button>
+            <p role="alert">{t('errors.comments')}</p>
+            <button type="button" className="button button-outline" onClick={() => void refetch()}>{t('comments.retry')}</button>
           </div>
         )}
         {comments?.length === 0 && <p className="muted-body-text">{t('comments.empty')}</p>}

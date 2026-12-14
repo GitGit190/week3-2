@@ -1,7 +1,12 @@
 import { Trans, useTranslation } from 'react-i18next'
 import "./product.css"
-import { useCallback, useEffect, useRef, useState } from 'react'
-import api from '@/axios/axios'
+import { useCallback, useRef, useState } from 'react'
+import {
+  useLazyGetProductsQuery, useLazyGetProductDirectoryQuery, useGetProductCategoriesQuery,
+  useAddProductMutation, useUpdateProductMutation, useDeleteProductMutation,
+} from '@/services/productsApi'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { productAdded, productRemoved, productUpdated, selectProductChanges } from '@/store/slices/productsSlice'
 import EditIcon from '@/assets/edit.svg?react'
 import FilterIcon from '@/assets/filter.svg?react'
 import PlusIcon from '@/assets/plus.svg?react'
@@ -22,22 +27,9 @@ import ProductTableSkeleton from './ProductTableSkeleton'
 import RatingStars from '@/components/RatingStars'
 import { useFormatters } from '@/i18n/formatters'
 import { fetchProductPage } from './productCatalog'
-import type { ProductChanges, ProductIndexCache } from './productCatalog'
 import { defaultProductFilters } from './productFilters'
 import type { ProductFilterValues } from './productFilters'
-import type { DeleteProductResponse, Product, ProductInput, ProductRecord } from '@/type/product'
-
-const storageKey = 'dummyjson-product-changes'
-
-function readChanges(): ProductChanges {
-  try {
-    const saved = localStorage.getItem(storageKey)
-    if (saved) return JSON.parse(saved) as ProductChanges
-  } catch {
-    // An unavailable or invalid saved list falls back to the API data.
-  }
-  return { added: [], updated: {}, removed: [] }
-}
+import type { ProductInput, ProductRecord } from '@/type/product'
 
 function markModified(product: ProductRecord): ProductRecord {
   const now = new Date().toISOString()
@@ -48,30 +40,25 @@ export default function Products() {
   const { t } = useTranslation(['products', 'common'])
   const { formatPrice, formatNumber } = useFormatters()
   const layoutRef = useRef<HTMLElement>(null)
-  const index = useRef<ProductIndexCache['current']>(null)
-  const [apiCategories, setApiCategories] = useState<string[]>([])
-  const [categoryError, setCategoryError] = useState('')
-  const [categoryAttempt, setCategoryAttempt] = useState(0)
-  const [changes, setChanges] = useState(readChanges)
+  const dispatch = useAppDispatch()
+  const changes = useAppSelector(selectProductChanges)
+  const [getProducts] = useLazyGetProductsQuery()
+  const [getDirectory] = useLazyGetProductDirectoryQuery()
+  const [addProduct] = useAddProductMutation()
+  const [updateProduct] = useUpdateProductMutation()
+  const [removeProduct] = useDeleteProductMutation()
+  const { data: apiCategories = [], isError: categoryError, refetch: retryCategories } = useGetProductCategoriesQuery()
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(defaultProductFilters)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [action, setAction] = useState<ProductAction | null>(null)
   const [status, setStatus] = useState('')
 
-  useEffect(() => {
-    const controller = new AbortController()
-    api.get<string[]>('/products/category-list', { signal: controller.signal })
-      .then(({ data }) => { if (!controller.signal.aborted) setApiCategories(data) })
-      .catch(() => { if (!controller.signal.aborted) setCategoryError('errors.categories') })
-    return () => controller.abort()
-  }, [categoryAttempt])
-
   const query = search.trim()
   const fetchBatch = useCallback(async (skip: number, limit: number, signal: AbortSignal) => {
-    const { products, total } = await fetchProductPage({ skip, limit, search: query, filters, changes, index, signal })
+    const { products, total } = await fetchProductPage({ skip, limit, search: query, filters, changes, getProducts, getDirectory, signal })
     return { rows: products, total }
-  }, [changes, filters, query])
+  }, [changes, filters, getDirectory, getProducts, query])
   const scroll = useInfiniteTable(fetchBatch, tableScrollConfig.products, {
     searching: !!query,
     paused: action !== null,
@@ -88,11 +75,6 @@ export default function Products() {
     ...Object.values(changes.updated).map((product) => product.category),
   ])].filter(Boolean).sort()
 
-  function retryCategories() {
-    setCategoryError('')
-    setCategoryAttempt(current => current + 1)
-  }
-
   function changeFilters(next: ProductFilterValues) {
     setFilters({ ...next })
     scrollToStartIfPastList()
@@ -107,44 +89,28 @@ export default function Products() {
     }
   }
 
-  function persist(next: ProductChanges) {
-    localStorage.setItem(storageKey, JSON.stringify(next))
-    setChanges(next)
-    scroll.reset()
-  }
-
   async function saveProduct(input: ProductInput) {
     if (action?.kind === 'add') {
-      const { data } = await api.post<ProductRecord>('/products/add', input)
-      // DummyJSON returns the same mock ID for repeated creations.
-      const id = Math.min(0, ...changes.added.map((product) => product.id)) - 1
-      persist({ ...changes, added: [markModified({ ...input, ...data, id }), ...changes.added] })
+      const data = await addProduct(input).unwrap()
+      dispatch(productAdded(markModified({ ...input, ...data })))
       setSearch('')
       setFilters(defaultProductFilters)
       setStatus('status.added')
     } else if (action?.kind === 'edit') {
       const original = action.product
-      if (original.id < 0) {
-        const added = changes.added.map((product) => product.id === original.id ? markModified({ ...product, ...input }) : product)
-        persist({ ...changes, added })
-      } else {
-        const { data } = await api.patch<Partial<Product>>('/products/' + original.id, input)
-        const updated = { ...changes.updated, [original.id]: markModified({ ...original, ...input, ...data, id: original.id, meta: original.meta }) }
-        persist({ ...changes, updated })
-      }
+      const data = original.id < 0 ? {} : await updateProduct({ id: original.id, input }).unwrap()
+      dispatch(productUpdated(markModified({ ...original, ...input, ...data, id: original.id, meta: original.meta })))
       setStatus('status.updated')
     }
+    scroll.reset()
   }
 
   async function deleteProduct() {
     if (action?.kind !== 'delete') return
     const { id } = action.product
-    if (id < 0) {
-      persist({ ...changes, added: changes.added.filter((product) => product.id !== id) })
-    } else {
-      await api.delete<DeleteProductResponse>('/products/' + id)
-      persist({ ...changes, removed: [...changes.removed, id] })
-    }
+    if (id >= 0) await removeProduct(id).unwrap()
+    dispatch(productRemoved(id))
+    scroll.reset()
     setStatus('status.deleted')
   }
 
@@ -179,8 +145,8 @@ export default function Products() {
         <div id="product-filters" hidden={!filtersOpen} className="mt-3 max-h-[55dvh] overflow-y-auto">
           {categoryError && (
             <div className="mb-3 flex flex-wrap items-center gap-3 text-body-sm">
-              <span role="alert">{t(categoryError)}</span>
-              <button type="button" className="button button-outline" onClick={retryCategories}>{t('common:actions.retry')}</button>
+              <span role="alert">{t('errors.categories')}</span>
+              <button type="button" className="button button-outline" onClick={() => void retryCategories()}>{t('common:actions.retry')}</button>
             </div>
           )}
           <ProductFilters categories={categories} filters={filters} onChange={changeFilters} onReset={() => { setSearch(''); changeFilters(defaultProductFilters) }} />

@@ -4,9 +4,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
-import api from '@/axios/axios'
+import { useSignupMutation } from '@/services/authApi'
 import Input from '@/components/Input'
-import type { SignupResponse } from '@/type/auth'
 
 const schema = z.object({
   fullName: z.string().trim().min(1, 'validation.fullName'),
@@ -18,6 +17,7 @@ type SignupFields = z.infer<typeof schema>
 export default function SignUp() {
   const { t } = useTranslation('auth')
   const navigate = useNavigate()
+  const [signup] = useSignupMutation()
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const { register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<SignupFields>()
@@ -34,9 +34,9 @@ export default function SignUp() {
 
     const [firstName, ...lastName] = result.data.fullName.split(/\s+/)
     try {
-      const { data } = await api.post<SignupResponse>('/users/add', {
+      const data = await signup({
         firstName, lastName: lastName.join(' '), email: result.data.email,
-      })
+      }).unwrap()
       navigate('/signin', { state: { signupName: data.firstName } })
     } catch {
       setError('signUp.failed')

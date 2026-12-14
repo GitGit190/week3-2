@@ -1,25 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import { useEffect, useRef, useState } from 'react'
-import api from '@/axios/axios'
-import type { Cart, CartProductInput, CartsResponse } from '@/type/cart'
-import type { ProductsResponse } from '@/type/product'
+import { useRef, useState } from 'react'
+import { useGetUserCartsQuery, useUpdateCartMutation } from '@/services/cartsApi'
+import { useGetProductOptionsQuery } from '@/services/productsApi'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { cartUpdated } from '@/store/slices/cartsSlice'
+import { saveCart } from '@/store/cartStorage'
+import type { Cart, CartProductInput } from '@/type/cart'
 import UserCart from './UserCart'
-import type { CartOption } from './UserCart'
-
-const cartStorageKey = (id: number) => 'dummyjson-cart-' + id
-
-function readSavedCart(cart: Cart): Cart {
-  try {
-    const saved = localStorage.getItem(cartStorageKey(cart.id))
-    if (saved) {
-      const value = JSON.parse(saved) as Cart
-      if (value.id === cart.id && value.userId === cart.userId && Array.isArray(value.products)) return value
-    }
-  } catch {
-    // The server snapshot is used when a local copy cannot be read.
-  }
-  return cart
-}
 
 interface Props {
   userId: number
@@ -29,52 +16,27 @@ interface Props {
 export default function UserCarts({ userId, onBusyChange }: Props) {
   const { t } = useTranslation('users')
   const updating = useRef(false)
-  const [carts, setCarts] = useState<Cart[]>()
-  const [options, setOptions] = useState<CartOption[]>()
-  const [cartError, setCartError] = useState(false)
-  const [optionsError, setOptionsError] = useState(false)
+  const dispatch = useAppDispatch()
+  const updated = useAppSelector(state => state.carts.updated)
+  const { currentData, isError: cartError, refetch: retryCarts } = useGetUserCartsQuery(userId, { skip: userId < 0 })
+  const carts = currentData?.map(cart => updated[cart.id]?.userId === userId ? updated[cart.id] : cart)
+  const hasCarts = Boolean(carts?.length)
+  const { currentData: options, isError: optionsError, refetch: retryOptions } =
+    useGetProductOptionsQuery(undefined, { skip: !hasCarts })
+  const [updateCart, { isLoading: busy }] = useUpdateCartMutation()
   const [updateError, setUpdateError] = useState(false)
   const [updatedCartId, setUpdatedCartId] = useState<number>()
-  const [busy, setBusy] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  const [optionsAttempt, setOptionsAttempt] = useState(0)
-  const hasCarts = Boolean(carts?.length)
-
-  useEffect(() => {
-    if (userId < 0) return
-    const controller = new AbortController()
-    api.get<CartsResponse>('/users/' + userId + '/carts', { signal: controller.signal })
-      .then(({ data }) => {
-        if (!controller.signal.aborted) setCarts(data.carts.map(readSavedCart))
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setCartError(true)
-      })
-    return () => controller.abort()
-  }, [userId, attempt])
-
-  useEffect(() => {
-    if (!hasCarts) return
-    const controller = new AbortController()
-    api.get<ProductsResponse<CartOption>>('/products', { params: { limit: 0, select: 'id,title', sortBy: 'title' }, signal: controller.signal })
-      .then(({ data }) => { if (!controller.signal.aborted) setOptions(data.products) })
-      .catch(() => {
-        if (!controller.signal.aborted) setOptionsError(true)
-      })
-    return () => controller.abort()
-  }, [hasCarts, optionsAttempt])
 
   async function update(cart: Cart, products: CartProductInput[]) {
     if (updating.current) return false
     updating.current = true
     setUpdateError(false)
     setUpdatedCartId(undefined)
-    setBusy(true)
     onBusyChange(true)
     try {
-      const { data } = await api.put<Cart>('/carts/' + cart.id, { merge: false, products })
-      localStorage.setItem(cartStorageKey(cart.id), JSON.stringify(data))
-      setCarts((current) => current?.map((entry) => entry.id === cart.id ? data : entry))
+      const data = await updateCart({ id: cart.id, products }).unwrap()
+      saveCart(data)
+      dispatch(cartUpdated(data))
       setUpdatedCartId(cart.id)
       return true
     } catch {
@@ -82,7 +44,6 @@ export default function UserCarts({ userId, onBusyChange }: Props) {
       return false
     } finally {
       updating.current = false
-      setBusy(false)
       onBusyChange(false)
     }
   }
@@ -95,13 +56,13 @@ export default function UserCarts({ userId, onBusyChange }: Props) {
       {cartError && (
         <div className="feedback-row">
           <p role="alert">{t('errors.cartError')}</p>
-          <button type="button" className="button button-outline" onClick={() => { setCartError(false); setAttempt(attempt + 1) }}>{t('cart.retryCarts')}</button>
+          <button type="button" className="button button-outline" onClick={() => void retryCarts()}>{t('cart.retryCarts')}</button>
         </div>
       )}
       {optionsError && (
         <div className="feedback-row">
           <p role="alert">{t('errors.optionsError')}</p>
-          <button type="button" className="button button-outline" onClick={() => { setOptionsError(false); setOptionsAttempt(optionsAttempt + 1) }}>{t('cart.retryProducts')}</button>
+          <button type="button" className="button button-outline" onClick={() => void retryOptions()}>{t('cart.retryProducts')}</button>
         </div>
       )}
       {hasCarts && !options && !optionsError && <p role="status" className="muted-body-text">{t('cart.loadingOptions')}</p>}

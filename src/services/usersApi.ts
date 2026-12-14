@@ -27,12 +27,12 @@ export const usersApi = baseApi.injectEndpoints({
       query: userPageRequest,
     }),
     getUserDirectory: builder.query<Partial<UserProfile>[], UserSelection>({
-      async queryFn({ fields }, { signal }) {
+      async queryFn({ fields }, context) {
         const users: Partial<UserProfile>[] = []
         let total: number
         do {
           const config = userPageRequest({ skip: users.length, limit: tableScrollConfig.indexLimit, fields })
-          const result = await axiosBaseQuery<UsersResponse<Partial<UserProfile>>>(config, { signal })
+          const result = await axiosBaseQuery<UsersResponse<Partial<UserProfile>>>(config, context)
           if ('error' in result) return result
           const { users: page, total: count } = result.data
           if (!page.length) break
@@ -46,13 +46,14 @@ export const usersApi = baseApi.injectEndpoints({
       query: userRequest,
     }),
     getPostAuthor: builder.query<Partial<PostAuthor> | null, { id: number; fields: readonly (keyof PostAuthor)[] }>({
-      async queryFn(args, { signal }) {
+      async queryFn(args, context) {
+        const { signal } = context
         while (activeAuthorRequests.size >= authorRequestLimit && !signal.aborted) {
           await Promise.race(activeAuthorRequests)
         }
         if (signal.aborted) return { error: {} }
 
-        const pending = axiosBaseQuery<Partial<PostAuthor>>(userRequest(args), { signal })
+        const pending = axiosBaseQuery<Partial<PostAuthor>>(userRequest(args), context)
         activeAuthorRequests.add(pending)
         try {
           const result = await pending
@@ -78,4 +79,3 @@ export const {
   useLazyGetUsersQuery, useLazyGetUserDirectoryQuery, useGetUserProfileQuery, useGetPostAuthorQuery,
   useAddUserMutation, useUpdateUserMutation, useDeleteUserMutation,
 } = usersApi
-

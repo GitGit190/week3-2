@@ -33,6 +33,7 @@
     "closeDialog": "Đóng hộp thoại"
   },
   "errors": {
+    "session": "Không thể xác minh phiên đăng nhập. Vui lòng thử lại.",
     "delete": "Không thể xóa. Vui lòng thử lại."
   },
   "validation": {

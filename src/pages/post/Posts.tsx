@@ -1,73 +1,51 @@
 import { useTranslation } from 'react-i18next'
 import './post.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SearchIcon from '@/assets/search.svg?react'
-import api from '@/axios/axios'
+import { useGetPostsInfiniteQuery } from '@/services/postsApi'
 import Modal from '@/components/Modal'
 import Input from '@/components/Input'
 import PostCard from '@/components/PostCard'
 import PostDetail from '@/components/PostDetail'
-import type { Post, PostsResponse } from '@/type/post'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { readPosts, selectPostSearch, selectPosts } from '@/store/slices/postsSlice'
+import { readComments, selectCommentPostId } from '@/store/slices/commentsSlice'
 import { useVirtualWindowList } from '@/useVirtualWindowList'
 import PostFeedSkeleton from './PostFeedSkeleton'
-
-const pageSize = 10
 
 export default function Posts() {
   const { t } = useTranslation(['posts', 'common'])
   const layoutRef = useRef<HTMLElement>(null)
   const loadMoreTarget = useRef<HTMLDivElement>(null)
-  const [posts, setPosts] = useState<Post[]>([])
-  const [search, setSearch] = useState('')
-  const [offset, setOffset] = useState(0)
-  const [nextOffset, setNextOffset] = useState(0)
-  const [total, setTotal] = useState(0)
-  const [attempt, setAttempt] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [selectedPost, setSelectedPost] = useState<Post | null>(null)
-  const { listRef, virtualizer, scrollToStartIfPastList } =
-    useVirtualWindowList<HTMLDivElement>(posts, 320, layoutRef, 16)
-
+  const dispatch = useAppDispatch()
+  const debouncedSearch = useAppSelector(selectPostSearch)
+  const [search, setSearch] = useState(debouncedSearch)
   const query = search.trim()
-  const hasMore = nextOffset < total
+  const waiting = query !== debouncedSearch
 
   useEffect(() => {
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      try {
-        const { data } = await api.get<PostsResponse>(query ? '/posts/search' : '/posts', {
-          params: { limit: pageSize, skip: offset, q: query || undefined },
-          signal: controller.signal,
-        })
-        if (controller.signal.aborted) return
+    if (!waiting) return
+    const timer = window.setTimeout(() => dispatch(readPosts(query)), query ? 200 : 0)
+    return () => window.clearTimeout(timer)
+  }, [dispatch, query, waiting])
 
-        setPosts((current) => {
-          if (offset === 0) return data.posts
-          const seen = new Set(current.map((post) => post.id))
-          return [...current, ...data.posts.filter((post) => !seen.has(post.id))]
-        })
-        setTotal(data.total)
-        setNextOffset(data.posts.length ? offset + data.posts.length : data.total)
-        setLoading(false)
-      } catch {
-        if (controller.signal.aborted) return
-        setError(offset === 0 ? 'errors.load' : 'errors.loadMore')
-        setLoading(false)
-      }
-    }, query && offset === 0 ? 200 : 0)
+  useEffect(() => () => {
+    dispatch(readComments(null))
+    dispatch(readPosts(''))
+  }, [dispatch])
 
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [attempt, offset, query])
-
-  const loadMore = useCallback(() => {
-    if (loading || error || !hasMore) return
-    setLoading(true)
-    setOffset(nextOffset)
-  }, [error, hasMore, loading, nextOffset])
+  const {
+    hasNextPage: hasMore, fetchNextPage: loadMore, refetch,
+    isFetching, isError, isFetchNextPageError,
+  } = useGetPostsInfiniteQuery(debouncedSearch, { skip: waiting })
+  const feed = useAppSelector(selectPosts)
+  const posts = waiting ? [] : feed
+  const loading = waiting || isFetching
+  const error = isError && !loading
+  const selectedPostId = useAppSelector(selectCommentPostId)
+  const selectedPost = posts.find(post => post.id === selectedPostId)
+  const { listRef, virtualizer, scrollToStartIfPastList } =
+    useVirtualWindowList<HTMLDivElement>(posts, 320, layoutRef, 16)
 
   useEffect(() => {
     const target = loadMoreTarget.current
@@ -87,18 +65,11 @@ export default function Posts() {
     setSearch(value)
     if (value.trim() === query) return
     scrollToStartIfPastList()
-    setPosts([])
-    setOffset(0)
-    setNextOffset(0)
-    setTotal(0)
-    setError('')
-    setLoading(true)
   }
 
   function retry() {
-    setError('')
-    setLoading(true)
-    setAttempt(attempt + 1)
+    if (isFetchNextPageError) void loadMore()
+    else void refetch()
   }
 
   return (
@@ -130,7 +101,7 @@ export default function Posts() {
                 className="absolute inset-x-0 top-0"
                 style={{ transform: `translateY(${start - virtualizer.options.scrollMargin}px)` }}
               >
-                <PostCard post={post} onOpen={() => setSelectedPost(post)} />
+                <PostCard post={post} onOpen={() => dispatch(readComments(post.id))} />
               </div>
             )
           })}
@@ -141,7 +112,7 @@ export default function Posts() {
 
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider bg-accent p-4 text-body-sm">
-          <p role="alert">{t(error)}</p>
+          <p role="alert">{t(isFetchNextPageError ? 'errors.loadMore' : 'errors.load')}</p>
           <button type="button" className="button button-outline" onClick={retry}>{t('common:actions.retry')}</button>
         </div>
       )}
@@ -152,7 +123,7 @@ export default function Posts() {
 
       {hasMore && !loading && !error && (
         <div ref={loadMoreTarget} className="flex justify-center py-2">
-          <button type="button" className="button button-outline" onClick={loadMore}>{t('common:actions.loadMore')}</button>
+          <button type="button" className="button button-outline" onClick={() => void loadMore()}>{t('common:actions.loadMore')}</button>
         </div>
       )}
 
@@ -161,7 +132,7 @@ export default function Posts() {
       )}
 
       {selectedPost && (
-        <Modal title={selectedPost.title} wide onClose={() => setSelectedPost(null)}>
+        <Modal title={selectedPost.title} wide onClose={() => dispatch(readComments(null))}>
           <PostDetail key={selectedPost.id} post={selectedPost} />
         </Modal>
       )}

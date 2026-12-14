@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, useLocation } from 'react-router-dom'
+import { useAppSelector } from '@/store/hooks'
+import { selectCurrentUser } from '@/store/slices/authSlice'
 import Modal from './Modal'
 import SettingsMenu from './SettingsMenu'
 import LogoIcon from '@/assets/logo.svg?react'
@@ -20,6 +22,7 @@ interface SidebarProps {
 
 export default function Sidebar({ onSignOut }: SidebarProps) {
   const { t } = useTranslation('common')
+  const user = useAppSelector(selectCurrentUser)
   const { pathname } = useLocation()
   const [showSignOut, setShowSignOut] = useState(false)
   const signOutLabel = t('navigation.signOut')
@@ -46,6 +49,15 @@ export default function Sidebar({ onSignOut }: SidebarProps) {
         ))}
       </nav>
       <div className="flex w-full max-w-44 min-w-0 flex-col items-stretch gap-2 md:mt-auto md:px-3">
+        {user && (
+          <div className="flex min-w-0 items-center gap-2 px-2">
+            <img src={user.image} alt="" className="size-8 shrink-0 rounded-full bg-surface-muted" />
+            <div className="min-w-0">
+              <p className="truncate text-body-sm font-medium">{user.firstName} {user.lastName}</p>
+              <p className="truncate text-caption">@{user.username}</p>
+            </div>
+          </div>
+        )}
         <SettingsMenu />
         <button type="button" onClick={() => setShowSignOut(true)} className="w-full rounded-md px-3 py-2 text-body-sm font-medium hover:bg-accent-muted">
           {signOutLabel}
@@ -63,4 +75,3 @@ export default function Sidebar({ onSignOut }: SidebarProps) {
     </aside>
   )
 }
-

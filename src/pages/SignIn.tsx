@@ -2,13 +2,10 @@ import { Trans, useTranslation } from 'react-i18next'
 import './auth.css'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { z } from 'zod'
-import { isAxiosError } from 'axios'
-import api from '@/axios/axios'
+import { useLoginMutation } from '@/services/authApi'
 import Input from '@/components/Input'
-import { sessionKey } from '@/layouts/AuthLayout'
-import type { LoginResponse } from '@/type/auth'
 
 const schema = z.object({
   username: z.string().trim().min(1, 'validation.username'),
@@ -17,10 +14,16 @@ const schema = z.object({
 type Credentials = z.infer<typeof schema>
 const demo: Credentials = { username: 'emilys', password: 'emilyspass' }
 
+function isInvalidCredentials(error: unknown) {
+  if (!error || typeof error !== 'object' || !('status' in error)) return false
+  return error.status === 401
+    || (error.status === 400 && 'message' in error && error.message === 'Invalid credentials')
+}
+
 export default function SignIn() {
   const { t } = useTranslation('auth')
-  const navigate = useNavigate()
   const { state } = useLocation()
+  const [login] = useLoginMutation()
   const [error, setError] = useState('')
   const { register, handleSubmit, reset, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<Credentials>({
     defaultValues: { username: '', password: '' },
@@ -37,14 +40,9 @@ export default function SignIn() {
     }
 
     try {
-      const { data } = await api.post<LoginResponse>('/auth/login', result.data)
-      sessionStorage.setItem(sessionKey, data.accessToken)
-      navigate('/products', { replace: true })
+      await login(result.data).unwrap()
     } catch (error) {
-      const response = isAxiosError<{ message?: string }>(error) ? error.response : undefined
-      const invalidCredentials = response?.status === 401
-        || (response?.status === 400 && response.data?.message === 'Invalid credentials')
-      setError(invalidCredentials ? 'signIn.invalidCredentials' : 'signIn.failed')
+      setError(isInvalidCredentials(error) ? 'signIn.invalidCredentials' : 'signIn.failed')
     }
   }
 

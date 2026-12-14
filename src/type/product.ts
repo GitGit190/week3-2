@@ -65,3 +65,9 @@ export type ProductRecord = ProductInput & Pick<Product, 'id'> &
   Partial<Omit<Product, keyof ProductInput | 'id' | 'meta'>> & {
     meta?: Pick<ProductMeta, 'createdAt' | 'updatedAt'> & Partial<Pick<ProductMeta, 'barcode' | 'qrCode'>>
   }
+
+export interface ProductChanges {
+  added: ProductRecord[]
+  updated: Record<number, ProductRecord>
+  removed: number[]
+}

@@ -2,13 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import SettingsMenu from '@/components/SettingsMenu'
 import woman from '@/assets/woman 1.png'
-
-export const sessionKey = 'dummyjson-session'
+import { useAppSelector } from '@/store/hooks'
+import { selectIsAuthenticated } from '@/store/slices/authSlice'
 
 export default function AuthLayout() {
   const { t } = useTranslation('auth')
   const { pathname } = useLocation()
-  if (sessionStorage.getItem(sessionKey)) return <Navigate to="/products" replace />
+  const isAuthenticated = useAppSelector(selectIsAuthenticated)
+  if (isAuthenticated) return <Navigate to="/products" replace />
 
   return (
     <main className="grid min-h-dvh place-items-center bg-surface-muted px-5 py-8 sm:px-10">

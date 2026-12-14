@@ -33,6 +33,7 @@
     "closeDialog": "Close dialog"
   },
   "errors": {
+    "session": "Could not verify your session. Please try again.",
     "delete": "Could not complete the deletion. Please try again."
   },
   "validation": {
